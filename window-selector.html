@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Microsoft JhengHei";
+        background: transparent;
+        padding: 20px;
+      }
+
+      .container {
+        background: rgba(20, 20, 30, 0.98);
+        border-radius: 12px;
+        padding: 20px;
+        border: 2px solid rgba(102, 126, 234, 0.5);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        max-height: 600px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+      }
+
+      h2 {
+        color: white;
+        font-size: 18px;
+      }
+
+      .close-btn {
+        background: #ff6b6b;
+        color: white;
+        border: none;
+        width: 25px;
+        height: 25px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 16px;
+      }
+
+      .search-box {
+        margin-bottom: 15px;
+      }
+
+      .search-box input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.05);
+        color: white;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+
+      .windows-list {
+        flex: 1;
+        overflow-y: auto;
+      }
+
+      .window-item {
+        background: rgba(255, 255, 255, 0.05);
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .window-item:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: #667eea;
+        transform: translateX(5px);
+      }
+
+      .window-item.selected {
+        border-color: #51cf66;
+        background: rgba(81, 207, 102, 0.1);
+      }
+
+      .window-item .icon {
+        font-size: 24px;
+      }
+
+      .window-item .info {
+        flex: 1;
+      }
+
+      .window-item .title {
+        color: white;
+        font-size: 14px;
+        font-weight: bold;
+      }
+
+      .loading {
+        color: white;
+        text-align: center;
+        padding: 40px;
+        font-size: 14px;
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 3px;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: rgba(102, 126, 234, 0.5);
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h2>📌 請選擇視窗</h2>
+        <button class="close-btn" onclick="window.close()">×</button>
+      </div>
+
+      <div class="search-box">
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="搜尋視窗名稱..."
+          onkeyup="filterWindows()"
+        />
+      </div>
+
+      <div class="windows-list" id="windowsList">
+        <div class="loading">正在載入視窗列表...</div>
+      </div>
+    </div>
+
+    <script>
+      console.log("✅ 視窗選擇器載入");
+
+      let allWindows = [];
+
+      // 監聽視窗列表
+      window.electronAPI.onWindowsList((windows) => {
+        console.log("✅ 收到視窗列表:", windows.length, "個視窗");
+        allWindows = windows;
+        renderWindows(allWindows);
+      });
+
+      // 監聽錯誤
+      window.electronAPI.onWindowsListError((error) => {
+        console.error("❌ 載入失敗:", error);
+        document.getElementById("windowsList").innerHTML = `
+                <div class="loading">
+                    載入失敗: ${error}<br>
+                    <small>請關閉後重試</small>
+                </div>
+            `;
+      });
+
+      function renderWindows(windows) {
+        const container = document.getElementById("windowsList");
+        container.innerHTML = "";
+
+        if (windows.length === 0) {
+          container.innerHTML = '<div class="loading">找不到任何視窗</div>';
+          return;
+        }
+
+        windows.forEach((win) => {
+          const item = document.createElement("div");
+          item.className = "window-item";
+
+          // 根據標題給予圖示
+          let icon = "🖥️";
+          const lowerTitle = win.title.toLowerCase();
+          if (lowerTitle.includes("chrome") || lowerTitle.includes("edge"))
+            icon = "🌐";
+          else if (lowerTitle.includes("maple") || lowerTitle.includes("楓"))
+            icon = "🍁";
+          else if (
+            lowerTitle.includes("game") ||
+            lowerTitle.includes("artale") ||
+            lowerTitle.includes("world")
+          )
+            icon = "🎮";
+          else if (lowerTitle.includes("discord")) icon = "💬";
+          else if (
+            lowerTitle.includes("code") ||
+            lowerTitle.includes("visual studio")
+          )
+            icon = "💻";
+          else if (lowerTitle.includes("explorer")) icon = "📁";
+
+          item.innerHTML = `
+                    <span class="icon">${icon}</span>
+                    <div class="info">
+                        <div class="title">${win.title}</div>
+                    </div>
+                `;
+
+          item.addEventListener("click", () => {
+            document.querySelectorAll(".window-item").forEach((el) => {
+              el.classList.remove("selected");
+            });
+
+            item.classList.add("selected");
+
+            console.log("選擇視窗:", win.title);
+
+            setTimeout(() => {
+              window.electronAPI.selectWindow(win.title);
+            }, 200);
+          });
+
+          container.appendChild(item);
+        });
+      }
+
+      function filterWindows() {
+        const search = document
+          .getElementById("searchInput")
+          .value.toLowerCase();
+        const filtered = allWindows.filter((win) =>
+          win.title.toLowerCase().includes(search)
+        );
+        renderWindows(filtered);
+      }
+    </script>
+  </body>
+</html>

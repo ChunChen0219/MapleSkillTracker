@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>楓之谷技能追蹤器</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Microsoft JhengHei", Arial, sans-serif;
+        background: transparent;
+        -webkit-app-region: drag;
+        overflow: hidden;
+      }
+
+      .container {
+        width: 320px;
+        background: linear-gradient(
+          135deg,
+          rgba(30, 30, 40, 0.95) 0%,
+          rgba(20, 20, 30, 0.95) 100%
+        );
+        border-radius: 12px;
+        padding: 15px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        -webkit-app-region: no-drag;
+      }
+
+      .title {
+        color: white;
+        font-size: 16px;
+        font-weight: bold;
+      }
+
+      .controls {
+        display: flex;
+        gap: 5px;
+      }
+
+      .btn-header {
+        width: 25px;
+        height: 25px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.2s;
+      }
+
+      .btn-minimize {
+        background: #667eea;
+        color: white;
+      }
+
+      .btn-close {
+        background: #ff6b6b;
+        color: white;
+      }
+
+      .btn-header:hover {
+        transform: scale(1.1);
+      }
+
+      .skill-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 8px;
+        -webkit-app-region: no-drag;
+      }
+
+      .skill-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .skill-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .skill-icon img {
+        width: 35px;
+        height: 35px;
+      }
+
+      .skill-info {
+        flex: 1;
+      }
+
+      .skill-name {
+        color: white;
+        font-size: 13px;
+        font-weight: bold;
+      }
+
+      .skill-status {
+        color: #51cf66;
+        font-size: 18px;
+        font-weight: bold;
+        margin-top: 2px;
+      }
+
+      .skill-status.cooling {
+        color: #ff6b6b;
+      }
+
+      .skill-details {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        flex-wrap: wrap;
+      }
+
+      .hotkey-display {
+        background: rgba(102, 126, 234, 0.3);
+        color: #667eea;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 11px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .hotkey-display:hover {
+        background: rgba(102, 126, 234, 0.5);
+      }
+
+      .hotkey-edit-mode {
+        background: rgba(81, 207, 102, 0.5);
+        color: white;
+        animation: pulse 1s infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.6;
+        }
+      }
+
+      .config-group {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .config-label {
+        color: #aaa;
+        font-size: 11px;
+      }
+
+      .config-input {
+        width: 45px;
+        padding: 3px 6px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.05);
+        color: white;
+        border-radius: 4px;
+        font-size: 11px;
+        text-align: center;
+      }
+
+      .config-input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <div class="title">⚔️ 技能追蹤器</div>
+        <div class="controls">
+          <button class="btn-header btn-minimize" onclick="minimizeWindow()">
+            −
+          </button>
+          <button class="btn-header btn-close" onclick="closeWindow()">
+            ×
+          </button>
+        </div>
+      </div>
+
+      <!-- 海鷗特戰隊 -->
+      <div class="skill-card">
+        <div class="skill-header">
+          <div class="skill-icon">
+            <img src="assets/images/seagull.png" alt="海鷗特戰隊" />
+          </div>
+          <div class="skill-info">
+            <div class="skill-name">海鷗特戰隊</div>
+            <div class="skill-status" id="seagullStatus">就緒</div>
+          </div>
+        </div>
+        <div class="skill-details">
+          <div class="config-label">快捷鍵:</div>
+          <div
+            class="hotkey-display"
+            id="seagullHotkey"
+            onclick="editHotkey('seagull')"
+          >
+            V
+          </div>
+        </div>
+      </div>
+
+      <!-- 章魚砲台 -->
+      <div class="skill-card">
+        <div class="skill-header">
+          <div class="skill-icon">
+            <img src="assets/images/octopus.png" alt="章魚砲台" />
+          </div>
+          <div class="skill-info">
+            <div class="skill-name">章魚砲台</div>
+            <div class="skill-status" id="octopusStatus">就緒</div>
+          </div>
+        </div>
+        <div class="skill-details">
+          <div class="config-label">快捷鍵:</div>
+          <div
+            class="hotkey-display"
+            id="octopusHotkey"
+            onclick="editHotkey('octopus')"
+          >
+            B
+          </div>
+        </div>
+      </div>
+
+      <!-- 精準砲擊 -->
+      <div class="skill-card">
+        <div class="skill-header">
+          <div class="skill-icon">
+            <img src="assets/images/bullseye.png" alt="精準砲擊" />
+          </div>
+          <div class="skill-info">
+            <div class="skill-name">精準砲擊</div>
+            <div class="skill-status" id="bullseyeStatus">就緒</div>
+          </div>
+        </div>
+        <div class="skill-details">
+          <div class="config-label">快捷鍵:</div>
+          <div
+            class="hotkey-display"
+            id="bullseyeHotkey"
+            onclick="editHotkey('bullseye')"
+          >
+            N
+          </div>
+
+          <div class="config-group">
+            <span class="config-label">持續:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="bullseyeDuration"
+              value="31"
+              min="20"
+              max="50"
+              onchange="updateBullseyeConfig()"
+            />
+            <span class="config-label">秒</span>
+          </div>
+
+          <div class="config-group">
+            <span class="config-label">提早:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="bullseyeEarly"
+              value="5"
+              min="0"
+              max="20"
+              onchange="updateBullseyeConfig()"
+            />
+            <span class="config-label">秒通知</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 魔力無限 -->
+      <div class="skill-card">
+        <div class="skill-header">
+          <div class="skill-icon">
+            <img src="assets/images/infinity.png" alt="魔力無限" />
+          </div>
+          <div class="skill-info">
+            <div class="skill-name">魔力無限</div>
+            <div class="skill-status" id="infinityStatus">就緒</div>
+          </div>
+        </div>
+        <div class="skill-details">
+          <div class="config-label">快捷鍵:</div>
+          <div
+            class="hotkey-display"
+            id="infinityHotkey"
+            onclick="editHotkey('infinity')"
+          >
+            M
+          </div>
+          <div class="config-label">| 冷卻: 7分鐘</div>
+        </div>
+      </div>
+
+      <!-- 聖盾護鎧 -->
+      <div class="skill-card">
+        <div class="skill-header">
+          <div class="skill-icon">
+            <img src="assets/images/holyShield.png" alt="聖盾護鎧" />
+          </div>
+          <div class="skill-info">
+            <div class="skill-name">聖盾護鎧</div>
+            <div class="skill-status" id="holyShieldStatus">就緒</div>
+          </div>
+        </div>
+        <div class="skill-details">
+          <div class="config-label">快捷鍵:</div>
+          <div
+            class="hotkey-display"
+            id="holyShieldHotkey"
+            onclick="editHotkey('holyShield')"
+          >
+            H
+          </div>
+
+          <div class="config-group">
+            <span class="config-label">冷卻:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="holyShieldCooldown"
+              value="180"
+              min="1"
+              max="999"
+              onchange="updateHolyShieldConfig()"
+            />
+            <span class="config-label">秒</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let editingHotkey = null;
+
+      const skills = {
+        seagull: {
+          name: "海鷗特戰隊",
+          icon: "assets/images/seagull.png",
+          cooldown: 5,
+          remaining: 0,
+          isReady: true,
+          timer: null,
+        },
+        octopus: {
+          name: "章魚砲台",
+          icon: "assets/images/octopus.png",
+          cooldown: 10,
+          remaining: 0,
+          isReady: true,
+          timer: null,
+        },
+        bullseye: {
+          name: "精準砲擊",
+          icon: "assets/images/bullseye.png",
+          duration: 31,
+          earlyNotify: 5,
+          remaining: 0,
+          isActive: false,
+          timer: null,
+          hasNotified: false,
+        },
+        infinity: {
+          name: "魔力無限",
+          icon: "assets/images/infinity.png",
+          cooldown: 420,
+          remaining: 0,
+          isReady: true,
+          timer: null,
+        },
+        holyShield: {
+          name: "聖盾護鎧",
+          icon: "assets/images/holyShield.png",
+          cooldown: 180,
+          remaining: 0,
+          isReady: true,
+          timer: null,
+        },
+      };
+
+      // 編輯快捷鍵
+      function editHotkey(skillId) {
+        console.log("📝 編輯快捷鍵:", skillId);
+
+        if (editingHotkey) {
+          const prev = document.getElementById(editingHotkey + "Hotkey");
+          if (prev) prev.classList.remove("hotkey-edit-mode");
+        }
+
+        editingHotkey = skillId;
+        const element = document.getElementById(skillId + "Hotkey");
+        element.classList.add("hotkey-edit-mode");
+        element.textContent = "按任意鍵...";
+      }
+
+      // 監聽按鍵 - 完整鍵盤支援
+      document.addEventListener("keydown", (e) => {
+        if (editingHotkey) {
+          e.preventDefault();
+
+          let key = "";
+          let displayName = "";
+
+          console.log("按鍵:", e.key, "Code:", e.code);
+
+          // F1-F12
+          if (e.key.startsWith("F") && e.key.length <= 3) {
+            key = e.key;
+            displayName = e.key;
+          }
+          // 字母 A-Z
+          else if (e.key.length === 1 && e.key.match(/[a-zA-Z]/)) {
+            key = "Key" + e.key.toUpperCase();
+            displayName = e.key.toUpperCase();
+          }
+          // 數字 0-9
+          else if (e.key.length === 1 && e.key.match(/[0-9]/)) {
+            key = "Digit" + e.key;
+            displayName = e.key;
+          }
+          // 修飾鍵 - Ctrl
+          else if (
+            e.code === "ControlLeft" ||
+            e.code === "ControlRight" ||
+            e.key === "Control"
+          ) {
+            key = "Ctrl";
+            displayName = "Ctrl";
+          }
+          // Alt
+          else if (
+            e.code === "AltLeft" ||
+            e.code === "AltRight" ||
+            e.key === "Alt"
+          ) {
+            key = "Alt";
+            displayName = "Alt";
+          }
+          // Shift
+          else if (
+            e.code === "ShiftLeft" ||
+            e.code === "ShiftRight" ||
+            e.key === "Shift"
+          ) {
+            key = "Shift";
+            displayName = "Shift";
+          }
+          // 方向鍵
+          else if (e.key === "ArrowUp") {
+            key = "ArrowUp";
+            displayName = "↑";
+          } else if (e.key === "ArrowDown") {
+            key = "ArrowDown";
+            displayName = "↓";
+          } else if (e.key === "ArrowLeft") {
+            key = "ArrowLeft";
+            displayName = "←";
+          } else if (e.key === "ArrowRight") {
+            key = "ArrowRight";
+            displayName = "→";
+          }
+          // 特殊功能鍵 - 使用 location 區分主鍵盤和數字鍵盤
+          else if (e.key === "Delete") {
+            if (e.location === 3) {
+              // 數字鍵盤
+              key = "NumDelete";
+              displayName = "Num.Del";
+            } else {
+              // 主鍵盤
+              key = "Delete";
+              displayName = "Del";
+            }
+          } else if (e.key === "Insert") {
+            if (e.location === 3) {
+              // 數字鍵盤
+              key = "NumInsert";
+              displayName = "Num0Ins";
+            } else {
+              // 主鍵盤
+              key = "Insert";
+              displayName = "Ins";
+            }
+          } else if (e.key === "Home") {
+            if (e.location === 3) {
+              // 數字鍵盤
+              key = "NumHome";
+              displayName = "Num7Home";
+            } else {
+              // 主鍵盤
+              key = "Home";
+              displayName = "Home";
+            }
+          } else if (e.key === "End") {
+            if (e.location === 3) {
+              // 數字鍵盤
+              key = "NumEnd";
+              displayName = "Num1End";
+            } else {
+              // 主鍵盤
+              key = "End";
+              displayName = "End";
+            }
+          } else if (e.key === "PageUp") {
+            if (e.location === 3) {
+              // 數字鍵盤
+              key = "NumPageUp";
+              displayName = "Num9PgUp";
+            } else {
+              // 主鍵盤
+              key = "PageUp";
+              displayName = "PgUp";
+            }
+          } else if (e.key === "PageDown") {
+            if (e.location === 3) {
+              // 數字鍵盤
+              key = "NumPageDown";
+              displayName = "Num3PgDn";
+            } else {
+              // 主鍵盤
+              key = "PageDown";
+              displayName = "PgDn";
+            }
+          }
+          // 數字鍵盤
+          else if (e.code && e.code.startsWith("Numpad")) {
+            key = e.code;
+            if (e.code === "NumpadEnter") {
+              displayName = "Num↵";
+            } else if (e.code === "NumpadAdd") {
+              displayName = "Num+";
+            } else if (e.code === "NumpadSubtract") {
+              displayName = "Num-";
+            } else if (e.code === "NumpadMultiply") {
+              displayName = "Num*";
+            } else if (e.code === "NumpadDivide") {
+              displayName = "Num/";
+            } else if (e.code === "NumpadDecimal") {
+              displayName = "Num.";
+            } else {
+              displayName = e.code.replace("Numpad", "Num");
+            }
+          }
+          // 其他常用鍵
+          else if (e.key === " " || e.code === "Space") {
+            key = "Space";
+            displayName = "空白";
+          } else if (e.key === "Enter" && e.code === "Enter") {
+            key = "Enter";
+            displayName = "↵";
+          } else if (e.key === "Tab") {
+            key = "Tab";
+            displayName = "Tab";
+          } else if (e.key === "Backspace") {
+            key = "Backspace";
+            displayName = "←";
+          } else if (e.key === "Escape") {
+            key = "Escape";
+            displayName = "Esc";
+          }
+
+          if (key) {
+            console.log(
+              "✅ 設定快捷鍵:",
+              editingHotkey,
+              "=",
+              key,
+              "顯示:",
+              displayName
+            );
+
+            const element = document.getElementById(editingHotkey + "Hotkey");
+            element.textContent = displayName;
+            element.classList.remove("hotkey-edit-mode");
+
+            // 更新快捷鍵
+            window.electronAPI.updateHotkey({
+              skill: editingHotkey,
+              hotkey: key,
+            });
+
+            editingHotkey = null;
+          } else {
+            console.log("⚠️ 不支援的按鍵:", e.key, e.code);
+          }
+        }
+      });
+
+      // 更新精準砲擊設定
+      function updateBullseyeConfig() {
+        const duration = parseInt(
+          document.getElementById("bullseyeDuration").value
+        );
+        const earlyNotify = parseInt(
+          document.getElementById("bullseyeEarly").value
+        );
+
+        skills.bullseye.duration = duration;
+        skills.bullseye.earlyNotify = earlyNotify;
+
+        window.electronAPI.updateSkillConfig({
+          skillId: "bullseye",
+          duration: duration,
+          earlyNotify: earlyNotify,
+        });
+
+        console.log(
+          "✅ 精準砲擊設定已更新:",
+          duration,
+          "秒, 提早",
+          earlyNotify,
+          "秒"
+        );
+      }
+
+      // 更新聖盾護鎧設定
+      function updateHolyShieldConfig() {
+        const cooldown = parseInt(
+          document.getElementById("holyShieldCooldown").value
+        );
+
+        skills.holyShield.cooldown = cooldown;
+
+        window.electronAPI.updateSkillConfig({
+          skillId: "holyShield",
+          cooldown: cooldown,
+        });
+
+        console.log("✅ 聖盾護鎧冷卻已更新:", cooldown, "秒");
+      }
+
+      // 格式化時間
+      function formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        if (mins > 0) {
+          return `${mins}:${secs.toString().padStart(2, "0")}`;
+        }
+        return `${secs}`;
+      }
+
+      // 啟動技能 (冷卻型)
+      function startCooldown(skillId) {
+        const skill = skills[skillId];
+
+        if (!skill.isReady) {
+          console.log("⏳ 技能冷卻中:", skillId);
+          return;
+        }
+
+        skill.isReady = false;
+        skill.remaining = skill.cooldown;
+
+        updateSkillDisplay(skillId);
+
+        skill.timer = setInterval(() => {
+          skill.remaining--;
+          updateSkillDisplay(skillId);
+
+          if (skill.remaining <= 0) {
+            clearInterval(skill.timer);
+            skill.isReady = true;
+            updateSkillDisplay(skillId);
+
+            // 顯示通知
+            window.electronAPI.showNotification({
+              name: skill.name,
+              icon: skill.icon,
+            });
+          }
+        }, 1000);
+      }
+
+      // 啟動精準砲擊 (持續時間型)
+      function startBullseye() {
+        const skill = skills.bullseye;
+
+        // 如果已經在倒數,重置時間
+        if (skill.timer) {
+          clearInterval(skill.timer);
+        }
+
+        skill.isActive = true;
+        skill.remaining = skill.duration;
+        skill.hasNotified = false;
+
+        updateSkillDisplay("bullseye");
+
+        skill.timer = setInterval(() => {
+          skill.remaining--;
+          updateSkillDisplay("bullseye");
+
+          // 提早通知
+          if (!skill.hasNotified && skill.remaining <= skill.earlyNotify) {
+            skill.hasNotified = true;
+            window.electronAPI.showNotification({
+              name: skill.name + " (即將結束)",
+              icon: skill.icon,
+            });
+          }
+
+          // 結束
+          if (skill.remaining <= 0) {
+            clearInterval(skill.timer);
+            skill.isActive = false;
+            updateSkillDisplay("bullseye");
+
+            window.electronAPI.showNotification({
+              name: skill.name + " (已結束)",
+              icon: skill.icon,
+            });
+          }
+        }, 1000);
+      }
+
+      // 更新顯示
+      function updateSkillDisplay(skillId) {
+        const skill = skills[skillId];
+        const statusElement = document.getElementById(skillId + "Status");
+
+        if (skillId === "bullseye") {
+          // 精準砲擊:顯示持續時間
+          if (skill.isActive) {
+            statusElement.textContent = formatTime(skill.remaining);
+            statusElement.classList.add("cooling");
+          } else {
+            statusElement.textContent = "就緒";
+            statusElement.classList.remove("cooling");
+          }
+        } else {
+          // 一般技能:顯示冷卻時間
+          if (skill.isReady) {
+            statusElement.textContent = "就緒";
+            statusElement.classList.remove("cooling");
+          } else {
+            statusElement.textContent = formatTime(skill.remaining);
+            statusElement.classList.add("cooling");
+          }
+        }
+      }
+
+      // 技能觸發
+      window.electronAPI.onSkillTriggered((skillId) => {
+        console.log("⚔️ 收到技能觸發:", skillId);
+
+        if (skillId === "bullseye") {
+          startBullseye();
+        } else {
+          startCooldown(skillId);
+        }
+      });
+
+      // 載入設定
+      window.electronAPI.onSettingsLoaded((settings) => {
+        console.log("✅ 設定已載入:", settings);
+
+        if (settings.skills) {
+          if (settings.skills.seagull) {
+            skills.seagull.cooldown = settings.skills.seagull.cooldown;
+          }
+          if (settings.skills.octopus) {
+            skills.octopus.cooldown = settings.skills.octopus.cooldown;
+          }
+          if (settings.skills.bullseye) {
+            skills.bullseye.duration = settings.skills.bullseye.duration;
+            skills.bullseye.earlyNotify = settings.skills.bullseye.earlyNotify;
+            document.getElementById("bullseyeDuration").value =
+              settings.skills.bullseye.duration;
+            document.getElementById("bullseyeEarly").value =
+              settings.skills.bullseye.earlyNotify;
+          }
+          if (settings.skills.infinity) {
+            skills.infinity.cooldown = settings.skills.infinity.cooldown;
+          }
+          if (settings.skills.holyShield) {
+            skills.holyShield.cooldown = settings.skills.holyShield.cooldown;
+            document.getElementById("holyShieldCooldown").value =
+              settings.skills.holyShield.cooldown;
+          }
+        }
+
+        if (settings.hotkeys) {
+          Object.keys(settings.hotkeys).forEach((skillId) => {
+            let displayName = settings.hotkeys[skillId];
+
+            // 轉換顯示名稱
+            if (displayName.startsWith("Key")) {
+              displayName = displayName.replace("Key", "");
+            } else if (displayName.startsWith("Digit")) {
+              displayName = displayName.replace("Digit", "");
+            } else if (displayName.startsWith("Numpad")) {
+              if (displayName === "NumpadEnter") displayName = "Num↵";
+              else if (displayName === "NumpadAdd") displayName = "Num+";
+              else if (displayName === "NumpadSubtract") displayName = "Num-";
+              else if (displayName === "NumpadMultiply") displayName = "Num*";
+              else if (displayName === "NumpadDivide") displayName = "Num/";
+              else if (displayName === "NumpadDecimal") displayName = "Num.";
+              else displayName = displayName.replace("Numpad", "Num");
+            } else if (displayName === "ArrowUp") displayName = "↑";
+            else if (displayName === "ArrowDown") displayName = "↓";
+            else if (displayName === "ArrowLeft") displayName = "←";
+            else if (displayName === "ArrowRight") displayName = "→";
+            // 數字鍵盤特殊鍵
+            else if (displayName === "NumDelete") displayName = "Num.Del";
+            else if (displayName === "NumInsert") displayName = "Num0Ins";
+            else if (displayName === "NumHome") displayName = "Num7Home";
+            else if (displayName === "NumEnd") displayName = "Num1End";
+            else if (displayName === "NumPageUp") displayName = "Num9PgUp";
+            else if (displayName === "NumPageDown") displayName = "Num3PgDn";
+            else if (displayName === "Delete") displayName = "Del";
+            else if (displayName === "Insert") displayName = "Ins";
+            else if (displayName === "PageUp") displayName = "PgUp";
+            else if (displayName === "PageDown") displayName = "PgDn";
+            else if (displayName === "Space") displayName = "空白";
+            else if (displayName === "Enter") displayName = "↵";
+            else if (displayName === "Backspace") displayName = "←";
+            else if (displayName === "Escape") displayName = "Esc";
+
+            document.getElementById(skillId + "Hotkey").textContent =
+              displayName;
+          });
+        }
+      });
+
+      // 視窗控制
+      function minimizeWindow() {
+        window.electronAPI.minimizeWindow();
+      }
+
+      function closeWindow() {
+        window.electronAPI.closeWindow();
+      }
+    </script>
+  </body>
+</html>
