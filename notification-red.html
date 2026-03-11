@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        font-family: "Microsoft JhengHei";
+      }
+
+      .notification {
+        background: linear-gradient(135deg, #ff4d4d 0%, #c0392b 100%);
+        border-radius: 10px;
+        padding: 15px 20px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        animation: slideIn 0.3s ease-out;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateY(100px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      .content {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .icon-container {
+        width: 60px;
+        height: 60px;
+        background: white;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: pulse 1s infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+      }
+
+      .icon-container img {
+        width: 50px;
+        height: 50px;
+      }
+
+      .text {
+        color: white;
+      }
+
+      .text h2 {
+        margin: 0 0 5px 0;
+        font-size: 20px;
+      }
+
+      .text p {
+        margin: 0;
+        font-size: 14px;
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="notification">
+      <div class="content">
+        <div class="icon-container">
+          <img id="icon" src="" alt="" />
+        </div>
+        <div class="text">
+          <h2 id="name">黑水</h2>
+          <p>⚠️ 冷卻完成!</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.electronAPI.onShowNotification((data) => {
+        document.getElementById("name").textContent = data.name;
+        document.getElementById("icon").src = data.icon;
+      });
+    </script>
+  </body>
+</html>

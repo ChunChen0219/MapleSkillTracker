@@ -1,0 +1,31 @@
+{
+  "name": "maple-skill-tracker",
+  "version": "1.0.0",
+  "description": "技能追蹤器(槍神/主教)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "build": {
+    "appId": "com.maple.skilltracker",
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "dependencies": {
+    "node-screenshots": "^0.2.8",
+    "tesseract.js": "^5.0.4",
+    "uiohook-napi": "^1.5.4",
+    "windows-ss": "^1.0.1-xx"
+  }
+}

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <title>計時器</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        font-family: "Microsoft JhengHei", Arial, sans-serif;
+        user-select: none;
+      }
+
+      .wrapper {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        background: rgba(20, 20, 30, 0.92);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      /* 標題列 - 可拖曳 */
+      .titlebar {
+        flex-shrink: 0;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 8px;
+        -webkit-app-region: drag;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .titlebar-label {
+        color: #aaa;
+        font-size: 12px;
+      }
+
+      .titlebar-close {
+        width: 18px;
+        height: 18px;
+        background: #ff6b6b;
+        border: none;
+        border-radius: 3px;
+        color: white;
+        font-size: 11px;
+        cursor: pointer;
+        -webkit-app-region: no-drag;
+        line-height: 18px;
+        text-align: center;
+        padding: 0;
+      }
+      .titlebar-close:hover {
+        background: #e05555;
+      }
+
+      /* Canvas 填滿剩餘空間 */
+      .canvas-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        -webkit-app-region: no-drag;
+        padding: 6px;
+        gap: 6px;
+        min-height: 0;
+      }
+
+      canvas {
+        display: block;
+      }
+
+      /* 底部快捷鍵列 */
+      .hotkey-row {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .hotkey-label {
+        color: #888;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .hotkey-btn {
+        background: rgba(102, 126, 234, 0.3);
+        color: #667eea;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+        white-space: nowrap;
+      }
+      .hotkey-btn:hover {
+        background: rgba(102, 126, 234, 0.5);
+      }
+      .hotkey-btn.editing {
+        background: rgba(81, 207, 102, 0.5);
+        color: white;
+        animation: blink 1s infinite;
+      }
+
+      .reset-btn {
+        background: rgba(255, 169, 77, 0.35);
+        color: #ffa94d;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+        white-space: nowrap;
+      }
+      .reset-btn:hover {
+        background: rgba(255, 169, 77, 0.55);
+      }
+
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <div class="titlebar">
+        <span class="titlebar-label">🕐 10秒計時器</span>
+        <button
+          class="titlebar-close"
+          onclick="window.electronAPI.closeClockWindow()"
+        >
+          ×
+        </button>
+      </div>
+
+      <div class="canvas-area" id="canvasArea">
+        <canvas id="clockCanvas"></canvas>
+        <div class="hotkey-row" id="hotkeyRow">
+          <span class="hotkey-label">重置鍵:</span>
+          <button class="hotkey-btn" id="hotkeyBtn" onclick="startEditHotkey()">
+            --
+          </button>
+          <button class="reset-btn" onclick="resetTimer()">↺ 重置</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const CYCLE = 10;
+      const canvas = document.getElementById("clockCanvas");
+      const ctx = canvas.getContext("2d");
+      const area = document.getElementById("canvasArea");
+      const row = document.getElementById("hotkeyRow");
+
+      let elapsed = 0;
+      let lastTime = null;
+
+      const clockImg = new Image();
+      clockImg.src = "assets/images/clock.png";
+
+      // ── 計算並設定 Canvas 大小 ────────────────────────────
+      function resizeCanvas() {
+        const rowH = row.offsetHeight + 12;
+        const availW = area.clientWidth - 12;
+        const availH = area.clientHeight - rowH - 12;
+        const s = Math.max(40, Math.min(availW, availH));
+        canvas.width = s;
+        canvas.height = s;
+      }
+
+      // ── 繪製 ──────────────────────────────────────────────
+      function draw(t) {
+        const S = canvas.width;
+        const CX = S / 2,
+          CY = S / 2;
+        const R = S * 0.43;
+        const IR = S * 0.34;
+
+        ctx.clearRect(0, 0, S, S);
+
+        const progress = t / CYCLE;
+        const startAngle = -Math.PI / 2;
+        const endAngle = startAngle + 2 * Math.PI * progress;
+
+        // 灰色底圓
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(CX, CY, R, 0, 2 * Math.PI);
+        ctx.fillStyle = "rgba(55, 55, 75, 0.9)";
+        ctx.fill();
+        ctx.restore();
+
+        // 裁切扇形 → 顯示 clock.png
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(CX, CY);
+        ctx.arc(CX, CY, R, startAngle, endAngle);
+        ctx.closePath();
+        ctx.clip();
+        if (clockImg.complete && clockImg.naturalWidth > 0) {
+          ctx.drawImage(clockImg, CX - IR, CY - IR, IR * 2, IR * 2);
+        } else {
+          ctx.fillStyle = "rgba(255, 169, 77, 0.7)";
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 外框
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(CX, CY, R, 0, 2 * Math.PI);
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.lineWidth = Math.max(1, S * 0.01);
+        ctx.stroke();
+        ctx.restore();
+
+        // 掃描前緣線
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(CX, CY);
+        ctx.lineTo(CX + R * Math.cos(endAngle), CY + R * Math.sin(endAngle));
+        ctx.strokeStyle = "rgba(255,255,255,0.65)";
+        ctx.lineWidth = Math.max(1, S * 0.01);
+        ctx.stroke();
+        ctx.restore();
+
+        // 中心秒數（字體按比例）
+        const raw = CYCLE - Math.floor(t);
+        const display = raw === CYCLE ? 0 : raw;
+        ctx.save();
+        ctx.font = `bold ${Math.max(
+          10,
+          Math.round(S * 0.19)
+        )}px 'Microsoft JhengHei', Arial`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "white";
+        ctx.shadowColor = "rgba(0,0,0,0.85)";
+        ctx.shadowBlur = Math.max(2, S * 0.03);
+        ctx.fillText(display.toString(), CX, CY);
+        ctx.restore();
+      }
+
+      // ── 動畫主迴圈 ───────────────────────────────────────
+      function tick(ts) {
+        if (lastTime === null) lastTime = ts;
+        elapsed = (elapsed + (ts - lastTime) / 1000) % CYCLE;
+        lastTime = ts;
+        draw(elapsed);
+        requestAnimationFrame(tick);
+      }
+
+      function resetTimer() {
+        elapsed = 0;
+        lastTime = null;
+      }
+
+      // ── ResizeObserver：視窗縮放時自動重算 ──────────────
+      new ResizeObserver(() => resizeCanvas()).observe(area);
+
+      // ── 快捷鍵設定 ───────────────────────────────────────
+      let isEditing = false;
+      let currentHotkeyDisplay = "--";
+
+      function startEditHotkey() {
+        isEditing = true;
+        const btn = document.getElementById("hotkeyBtn");
+        btn.classList.add("editing");
+        btn.textContent = "按任意鍵...";
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (!isEditing) return;
+        e.preventDefault();
+
+        if (e.key === "Escape") {
+          isEditing = false;
+          const btn = document.getElementById("hotkeyBtn");
+          btn.classList.remove("editing");
+          btn.textContent = currentHotkeyDisplay;
+          return;
+        }
+
+        let key = e.key,
+          display = e.key;
+        if (e.key.length === 1 && /[a-zA-Z]/.test(e.key)) {
+          key = "Key" + e.key.toUpperCase();
+          display = e.key.toUpperCase();
+        } else if (e.key.length === 1 && /[0-9]/.test(e.key)) {
+          key = "Digit" + e.key;
+          display = e.key;
+        } else if (e.code?.startsWith("Numpad")) {
+          key = e.code;
+          display = e.code.replace("Numpad", "Num");
+        }
+
+        isEditing = false;
+        currentHotkeyDisplay = display;
+        const btn = document.getElementById("hotkeyBtn");
+        btn.classList.remove("editing");
+        btn.textContent = display;
+        window.electronAPI.updateClockHotkey(key);
+      });
+
+      // ── IPC 事件 ─────────────────────────────────────────
+      window.electronAPI.onClockReset(() => resetTimer());
+
+      window.electronAPI.onClockSettingsLoaded((s) => {
+        if (s?.clockHotkey) {
+          currentHotkeyDisplay = hotkeyToDisplay(s.clockHotkey);
+          document.getElementById("hotkeyBtn").textContent =
+            currentHotkeyDisplay;
+        }
+      });
+
+      function hotkeyToDisplay(h) {
+        if (!h) return "--";
+        if (h.startsWith("Key")) return h.replace("Key", "");
+        if (h.startsWith("Digit")) return h.replace("Digit", "");
+        if (h.startsWith("Numpad")) return h.replace("Numpad", "Num");
+        const m = {
+          ArrowUp: "↑",
+          ArrowDown: "↓",
+          ArrowLeft: "←",
+          ArrowRight: "→",
+          Space: "空白",
+          Enter: "↵",
+          Escape: "Esc",
+          Delete: "Del",
+          PageUp: "PgUp",
+          PageDown: "PgDn",
+        };
+        return m[h] || h;
+      }
+
+      // ── 啟動 ─────────────────────────────────────────────
+      resizeCanvas();
+      requestAnimationFrame(tick);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        cursor: crosshair;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.3);
+        pointer-events: none;
+      }
+
+      #selectionBox {
+        position: absolute;
+        border: 3px solid #51cf66;
+        background: rgba(81, 207, 102, 0.15);
+        display: none;
+        pointer-events: none;
+        box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+      }
+
+      .hint {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.95);
+        color: white;
+        padding: 40px 60px;
+        border-radius: 16px;
+        font-family: "Microsoft JhengHei";
+        font-size: 28px;
+        z-index: 9999;
+        pointer-events: none;
+        text-align: center;
+        animation: pulse 2s infinite;
+        border: 2px solid #667eea;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1);
+        }
+        50% {
+          opacity: 0.8;
+          transform: translate(-50%, -50%) scale(1.02);
+        }
+      }
+
+      .coords {
+        position: fixed;
+        bottom: 40px;
+        right: 40px;
+        background: rgba(0, 0, 0, 0.95);
+        color: #51cf66;
+        padding: 20px 30px;
+        border-radius: 10px;
+        font-family: "Courier New", monospace;
+        font-size: 18px;
+        z-index: 9999;
+        pointer-events: none;
+        border: 2px solid #51cf66;
+      }
+
+      .window-name {
+        position: fixed;
+        top: 40px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(102, 126, 234, 0.95);
+        color: white;
+        padding: 15px 30px;
+        border-radius: 10px;
+        font-family: "Microsoft JhengHei";
+        font-size: 16px;
+        z-index: 9999;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="overlay"></div>
+    <div id="selectionBox"></div>
+    <div class="hint" id="hint">
+      🎯 請框選海盜船血量區域<br />
+      <small
+        style="font-size: 18px; opacity: 0.8; margin-top: 10px; display: block"
+      >
+        拖曳滑鼠框選 | 按 ESC 取消
+      </small>
+    </div>
+    <div class="window-name" id="windowName">目標視窗: MapleStory Worlds</div>
+    <div class="coords" id="coords">移動滑鼠開始選擇...</div>
+
+    <script>
+      const { ipcRenderer } = require("electron");
+
+      const box = document.getElementById("selectionBox");
+      const coords = document.getElementById("coords");
+      const hint = document.getElementById("hint");
+      const overlay = document.getElementById("overlay");
+
+      let startX,
+        startY,
+        isSelecting = false;
+
+      document.addEventListener("mousedown", (e) => {
+        isSelecting = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        box.style.display = "block";
+        box.style.left = startX + "px";
+        box.style.top = startY + "px";
+        box.style.width = "0px";
+        box.style.height = "0px";
+        hint.style.display = "none";
+        overlay.style.display = "none";
+      });
+
+      document.addEventListener("mousemove", (e) => {
+        if (!isSelecting) {
+          coords.innerHTML = `位置: <span style="color:#667eea">(${e.clientX}, ${e.clientY})</span>`;
+          return;
+        }
+
+        const currentX = e.clientX;
+        const currentY = e.clientY;
+        const width = Math.abs(currentX - startX);
+        const height = Math.abs(currentY - startY);
+        const left = Math.min(startX, currentX);
+        const top = Math.min(startY, currentY);
+
+        box.style.left = left + "px";
+        box.style.top = top + "px";
+        box.style.width = width + "px";
+        box.style.height = height + "px";
+
+        coords.innerHTML = `
+                大小: <span style="color:#51cf66">${width} × ${height}</span> | 
+                位置: <span style="color:#667eea">(${Math.round(
+                  left
+                )}, ${Math.round(top)})</span>
+            `;
+      });
+
+      document.addEventListener("mouseup", (e) => {
+        if (!isSelecting) return;
+        isSelecting = false;
+
+        const currentX = e.clientX;
+        const currentY = e.clientY;
+        const width = Math.abs(currentX - startX);
+        const height = Math.abs(currentY - startY);
+        const x = Math.min(startX, currentX);
+        const y = Math.min(startY, currentY);
+
+        console.log("✅ 選擇完成:", { x, y, width, height });
+
+        if (width > 10 && height > 10) {
+          ipcRenderer.send("region-selected", {
+            x: Math.round(x),
+            y: Math.round(y),
+            width: Math.round(width),
+            height: Math.round(height),
+          });
+        } else {
+          alert("區域太小,請重新選擇");
+          window.close();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          console.log("❌ 取消選擇");
+          window.close();
+        }
+      });
+    </script>
+  </body>
+</html>

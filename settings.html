@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <title>設定</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Microsoft JhengHei", sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 20px;
+      }
+
+      .settings-container {
+        background: white;
+        border-radius: 12px;
+        padding: 30px;
+        max-width: 600px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        color: #667eea;
+        margin-bottom: 25px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f0f0f0;
+      }
+
+      .section {
+        margin-bottom: 30px;
+      }
+
+      .section h2 {
+        color: #333;
+        font-size: 18px;
+        margin-bottom: 15px;
+      }
+
+      .setting-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 10px;
+      }
+
+      .setting-item label {
+        font-weight: 500;
+        color: #333;
+      }
+
+      .setting-item input,
+      .setting-item select {
+        padding: 8px 12px;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        font-size: 14px;
+        min-width: 120px;
+      }
+
+      .hotkey-input {
+        width: 100px;
+        text-align: center;
+        font-weight: bold;
+        text-transform: uppercase;
+      }
+
+      .position-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .position-option {
+        padding: 20px;
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+        background: white;
+      }
+
+      .position-option:hover {
+        border-color: #667eea;
+        transform: translateY(-2px);
+      }
+
+      .position-option.selected {
+        border-color: #51cf66;
+        background: #f0fff4;
+      }
+
+      .position-option .icon {
+        font-size: 32px;
+        margin-bottom: 8px;
+      }
+
+      .position-option .label {
+        font-size: 14px;
+        color: #666;
+      }
+
+      .offset-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-top: 15px;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 2px solid #f0f0f0;
+      }
+
+      .btn {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .btn-primary {
+        background: #667eea;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: #5568d3;
+      }
+
+      .btn-secondary {
+        background: #868e96;
+        color: white;
+      }
+
+      .btn-test {
+        background: #ffa94d;
+        color: white;
+      }
+
+      .hint {
+        background: #fff3cd;
+        border: 1px solid #ffc107;
+        border-radius: 6px;
+        padding: 10px 15px;
+        margin-top: 10px;
+        font-size: 13px;
+        color: #856404;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="settings-container">
+      <h1>⚙️ 設定</h1>
+
+      <!-- 快捷鍵設定 -->
+      <div class="section">
+        <h2>🎮 快捷鍵設定</h2>
+        <div class="setting-item">
+          <label>海鷗特戰隊:</label>
+          <input
+            type="text"
+            id="seagullHotkey"
+            class="hotkey-input"
+            placeholder="F1"
+            maxlength="15"
+          />
+        </div>
+        <div class="setting-item">
+          <label>章魚砲台:</label>
+          <input
+            type="text"
+            id="octopusHotkey"
+            class="hotkey-input"
+            placeholder="F2"
+            maxlength="15"
+          />
+        </div>
+        <div class="hint">
+          ⚠️ 支援的按鍵格式: F1-F12, Ctrl+字母, Alt+字母, Shift+字母<br />
+          範例: F1, Ctrl+Q, Alt+A, Shift+E
+        </div>
+      </div>
+
+      <!-- 通知位置設定 -->
+      <div class="section">
+        <h2>📍 通知彈窗位置</h2>
+        <div class="position-grid">
+          <div class="position-option" data-position="top-left">
+            <div class="icon">↖️</div>
+            <div class="label">左上角</div>
+          </div>
+          <div class="position-option" data-position="top-right">
+            <div class="icon">↗️</div>
+            <div class="label">右上角</div>
+          </div>
+          <div class="position-option" data-position="bottom-left">
+            <div class="icon">↙️</div>
+            <div class="label">左下角</div>
+          </div>
+          <div class="position-option" data-position="bottom-right">
+            <div class="icon">↘️</div>
+            <div class="label">右下角</div>
+          </div>
+        </div>
+
+        <div class="offset-controls">
+          <div
+            class="setting-item"
+            style="flex-direction: column; align-items: flex-start"
+          >
+            <label>水平偏移 (X):</label>
+            <input type="number" id="xOffset" min="0" max="500" value="20" />
+          </div>
+          <div
+            class="setting-item"
+            style="flex-direction: column; align-items: flex-start"
+          >
+            <label>垂直偏移 (Y):</label>
+            <input type="number" id="yOffset" min="0" max="500" value="20" />
+          </div>
+        </div>
+
+        <button
+          class="btn btn-test"
+          id="testNotificationBtn"
+          style="width: 100%; margin-top: 10px"
+        >
+          🔔 測試通知位置
+        </button>
+      </div>
+
+      <!-- 技能參數設定 -->
+      <div class="section">
+        <h2>⚔️ 技能參數</h2>
+
+        <div class="setting-item">
+          <label>🚢 海盜船最大血量:</label>
+          <input
+            type="number"
+            id="pirateMaxHP"
+            min="1"
+            max="99999"
+            value="1000"
+          />
+        </div>
+
+        <div class="setting-item">
+          <label>🚢 海盜船觸發閾值:</label>
+          <input
+            type="number"
+            id="pirateThreshold"
+            min="1"
+            max="1000"
+            value="50"
+          />
+        </div>
+
+        <div class="setting-item">
+          <label>🚢 海盜船冷卻時間 (秒):</label>
+          <input
+            type="number"
+            id="pirateCooldown"
+            min="1"
+            max="300"
+            value="60"
+          />
+        </div>
+
+        <div class="setting-item">
+          <label>🦅 海鷗冷卻時間 (秒):</label>
+          <input
+            type="number"
+            id="seagullCooldown"
+            min="1"
+            max="300"
+            value="5"
+          />
+        </div>
+
+        <div class="setting-item">
+          <label>🐙 章魚冷卻時間 (秒):</label>
+          <input
+            type="number"
+            id="octopusCooldown"
+            min="1"
+            max="300"
+            value="10"
+          />
+        </div>
+      </div>
+
+      <!-- 按鈕 -->
+      <div class="button-group">
+        <button class="btn btn-secondary" onclick="window.close()">取消</button>
+        <button class="btn btn-primary" id="saveSettingsBtn">
+          💾 儲存設定
+        </button>
+      </div>
+    </div>
+
+    <script src="settings-renderer.js"></script>
+  </body>
+</html>
