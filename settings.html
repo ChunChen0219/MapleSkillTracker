@@ -11,310 +11,1082 @@
       }
 
       body {
-        font-family: "Microsoft JhengHei", sans-serif;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        font-family: "Microsoft JhengHei", Arial, sans-serif;
+        background: linear-gradient(
+          135deg,
+          rgba(30, 30, 40, 1) 0%,
+          rgba(15, 15, 22, 1) 100%
+        );
+        min-height: 100vh;
         padding: 20px;
+        color: white;
       }
 
-      .settings-container {
-        background: white;
-        border-radius: 12px;
-        padding: 30px;
-        max-width: 600px;
+      .container {
+        max-width: 460px;
         margin: 0 auto;
       }
 
       h1 {
-        color: #667eea;
-        margin-bottom: 25px;
-        padding-bottom: 15px;
-        border-bottom: 2px solid #f0f0f0;
+        font-size: 20px;
+        margin-bottom: 20px;
+        color: white;
       }
 
       .section {
-        margin-bottom: 30px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 16px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
       }
 
-      .section h2 {
-        color: #333;
-        font-size: 18px;
-        margin-bottom: 15px;
+      .section-title {
+        font-size: 11px;
+        font-weight: bold;
+        color: #667eea;
+        margin-bottom: 14px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
       }
 
-      .setting-item {
+      .skill-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 15px;
-        background: #f8f9fa;
-        border-radius: 8px;
-        margin-bottom: 10px;
+        padding: 10px 8px;
+        border-radius: 6px;
+        margin-bottom: 2px;
+        transition: background 0.15s;
+      }
+      .skill-row:hover {
+        background: rgba(255, 255, 255, 0.04);
       }
 
-      .setting-item label {
-        font-weight: 500;
-        color: #333;
-      }
-
-      .setting-item input,
-      .setting-item select {
-        padding: 8px 12px;
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-        font-size: 14px;
-        min-width: 120px;
-      }
-
-      .hotkey-input {
-        width: 100px;
-        text-align: center;
-        font-weight: bold;
-        text-transform: uppercase;
-      }
-
-      .position-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-        margin-top: 10px;
-      }
-
-      .position-option {
-        padding: 20px;
-        border: 2px solid #dee2e6;
-        border-radius: 8px;
-        text-align: center;
-        cursor: pointer;
-        transition: all 0.3s;
-        background: white;
-      }
-
-      .position-option:hover {
-        border-color: #667eea;
-        transform: translateY(-2px);
-      }
-
-      .position-option.selected {
-        border-color: #51cf66;
-        background: #f0fff4;
-      }
-
-      .position-option .icon {
-        font-size: 32px;
-        margin-bottom: 8px;
-      }
-
-      .position-option .label {
-        font-size: 14px;
-        color: #666;
-      }
-
-      .offset-controls {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 15px;
-        margin-top: 15px;
-      }
-
-      .button-group {
+      .skill-left {
         display: flex;
+        align-items: center;
         gap: 10px;
-        justify-content: flex-end;
-        margin-top: 30px;
-        padding-top: 20px;
-        border-top: 2px solid #f0f0f0;
       }
 
-      .btn {
-        padding: 12px 24px;
+      .skill-left img {
+        width: 30px;
+        height: 30px;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .skill-label {
+        font-size: 14px;
+        color: #eee;
+      }
+      .skill-sub {
+        font-size: 11px;
+        color: #666;
+        margin-top: 1px;
+      }
+
+      /* Toggle */
+      .toggle {
+        position: relative;
+        width: 46px;
+        height: 26px;
+        flex-shrink: 0;
+      }
+      .toggle input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+      .toggle-track {
+        position: absolute;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 26px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .toggle-track::before {
+        content: "";
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        left: 3px;
+        top: 3px;
+        background: white;
+        border-radius: 50%;
+        transition: transform 0.2s;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      }
+      .toggle input:checked + .toggle-track {
+        background: #51cf66;
+      }
+      .toggle input:checked + .toggle-track::before {
+        transform: translateX(20px);
+      }
+
+      .btn-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 20px;
+      }
+      .screen-btn {
+        padding: 5px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 1px solid rgba(102, 126, 234, 0.3);
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+        font-family: "Microsoft JhengHei", Arial;
+      }
+      .screen-btn:hover {
+        background: rgba(102, 126, 234, 0.3);
+      }
+      .screen-btn.active {
+        background: rgba(102, 126, 234, 0.5);
+        color: white;
+        border-color: #667eea;
+      }
+
+      .btn-close-btn {
+        padding: 9px 20px;
         border: none;
         border-radius: 6px;
-        font-size: 14px;
-        font-weight: bold;
+        background: rgba(102, 126, 234, 0.25);
+        color: #667eea;
+        font-size: 13px;
         cursor: pointer;
-        transition: all 0.3s;
+        font-weight: bold;
+        border: 1px solid rgba(102, 126, 234, 0.3);
+      }
+      .btn-close-btn:hover {
+        background: rgba(102, 126, 234, 0.45);
       }
 
-      .btn-primary {
-        background: #667eea;
-        color: white;
-      }
-
-      .btn-primary:hover {
-        background: #5568d3;
-      }
-
-      .btn-secondary {
-        background: #868e96;
-        color: white;
-      }
-
-      .btn-test {
-        background: #ffa94d;
-        color: white;
+      h1 {
+        font-size: 18px;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
 
       .hint {
-        background: #fff3cd;
-        border: 1px solid #ffc107;
+        font-size: 11px;
+        color: #444;
+        margin-top: 12px;
+        text-align: center;
+        letter-spacing: 0.5px;
+      }
+
+      /* 自定義技能彈窗 */
+      .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+      }
+      .modal-overlay.show {
+        display: flex;
+      }
+      .modal {
+        background: #1e1e2a;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 20px;
+        width: 300px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .modal h3 {
+        color: #667eea;
+        font-size: 15px;
+        margin: 0;
+      }
+      .modal label {
+        color: #aaa;
+        font-size: 11px;
+        display: block;
+        margin-bottom: 4px;
+      }
+      .modal input[type="text"],
+      .modal input[type="number"] {
+        width: 100%;
+        padding: 7px 10px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.15);
         border-radius: 6px;
-        padding: 10px 15px;
-        margin-top: 10px;
+        color: white;
         font-size: 13px;
-        color: #856404;
+        font-family: "Microsoft JhengHei", Arial;
+        box-sizing: border-box;
+      }
+      .modal-row {
+        display: flex;
+        gap: 8px;
+      }
+      .modal-row > * {
+        flex: 1;
+      }
+      .color-preview {
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .modal-btns {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 4px;
+      }
+      .btn-cancel {
+        padding: 7px 16px;
+        border-radius: 6px;
+        border: none;
+        background: rgba(255, 255, 255, 0.08);
+        color: #aaa;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .btn-save {
+        padding: 7px 16px;
+        border-radius: 6px;
+        border: none;
+        background: rgba(102, 126, 234, 0.5);
+        color: white;
+        font-size: 13px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      .btn-delete {
+        padding: 7px 16px;
+        border-radius: 6px;
+        border: none;
+        background: rgba(255, 107, 107, 0.3);
+        color: #ff6b6b;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .custom-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.03);
+        margin-bottom: 6px;
+      }
+      .custom-item-color {
+        width: 8px;
+        height: 36px;
+        border-radius: 4px;
+        flex-shrink: 0;
+      }
+      .custom-item-img {
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
+        border-radius: 4px;
+      }
+      .custom-item-info {
+        flex: 1;
+      }
+      .custom-item-name {
+        font-size: 13px;
+        color: white;
+      }
+      .custom-item-sub {
+        font-size: 11px;
+        color: #666;
+        margin-top: 2px;
+      }
+      .custom-item-edit {
+        padding: 4px 10px;
+        border-radius: 5px;
+        border: none;
+        background: rgba(102, 126, 234, 0.25);
+        color: #667eea;
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      /* 音效按鈕 */
+      .sound-btn {
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 11px;
+        cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.06);
+        color: #aaa;
+        font-family: "Microsoft JhengHei", Arial;
+        white-space: nowrap;
+      }
+      .sound-btn.has-sound {
+        background: rgba(81, 207, 102, 0.2);
+        color: #51cf66;
+        border-color: rgba(81, 207, 102, 0.4);
+      }
+      .sound-btn:hover {
+        opacity: 0.8;
+      }
+      .skill-row-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
     </style>
   </head>
   <body>
-    <div class="settings-container">
+    <div class="container">
       <h1>⚙️ 設定</h1>
 
-      <!-- 快捷鍵設定 -->
+      <!-- 通知螢幕設定 -->
       <div class="section">
-        <h2>🎮 快捷鍵設定</h2>
-        <div class="setting-item">
-          <label>海鷗特戰隊:</label>
-          <input
-            type="text"
-            id="seagullHotkey"
-            class="hotkey-input"
-            placeholder="F1"
-            maxlength="15"
-          />
-        </div>
-        <div class="setting-item">
-          <label>章魚砲台:</label>
-          <input
-            type="text"
-            id="octopusHotkey"
-            class="hotkey-input"
-            placeholder="F2"
-            maxlength="15"
-          />
-        </div>
-        <div class="hint">
-          ⚠️ 支援的按鍵格式: F1-F12, Ctrl+字母, Alt+字母, Shift+字母<br />
-          範例: F1, Ctrl+Q, Alt+A, Shift+E
+        <div class="section-title">通知位置</div>
+
+        <div class="skill-row">
+          <div class="skill-left">
+            <div style="font-size: 20px; width: 30px; text-align: center">
+              🖥️
+            </div>
+            <div>
+              <div class="skill-label">通知跳出螢幕</div>
+              <div class="skill-sub">雙螢幕時選擇要在哪個螢幕右下角顯示</div>
+            </div>
+          </div>
+          <div
+            style="-webkit-app-region: no-drag; display: flex; gap: 6px"
+            id="notifScreenBtns"
+          >
+            <button
+              class="screen-btn active"
+              data-val="cursor"
+              onclick="onNotifScreenChange('cursor')"
+            >
+              跟著游標
+            </button>
+            <button
+              class="screen-btn"
+              data-val="primary"
+              onclick="onNotifScreenChange('primary')"
+            >
+              主螢幕
+            </button>
+            <button
+              class="screen-btn"
+              data-val="secondary"
+              onclick="onNotifScreenChange('secondary')"
+            >
+              次螢幕
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- 通知位置設定 -->
       <div class="section">
-        <h2>📍 通知彈窗位置</h2>
-        <div class="position-grid">
-          <div class="position-option" data-position="top-left">
-            <div class="icon">↖️</div>
-            <div class="label">左上角</div>
+        <div class="section-title">技能顯示</div>
+
+        <div class="skill-row">
+          <div class="skill-left">
+            <img src="assets/images/seagull.png" />
+            <div><div class="skill-label">海鷗特戰隊</div></div>
           </div>
-          <div class="position-option" data-position="top-right">
-            <div class="icon">↗️</div>
-            <div class="label">右上角</div>
-          </div>
-          <div class="position-option" data-position="bottom-left">
-            <div class="icon">↙️</div>
-            <div class="label">左下角</div>
-          </div>
-          <div class="position-option" data-position="bottom-right">
-            <div class="icon">↘️</div>
-            <div class="label">右下角</div>
+          <div class="skill-row-right">
+            <button
+              class="sound-btn"
+              id="snd-seagull"
+              onclick="pickSound('seagull')"
+            >
+              🔇 無音效
+            </button>
+            <label class="toggle">
+              <input
+                type="checkbox"
+                id="tog-seagull"
+                checked
+                onchange="toggle('seagull',this.checked)"
+              />
+              <span class="toggle-track"></span>
+            </label>
           </div>
         </div>
 
-        <div class="offset-controls">
-          <div
-            class="setting-item"
-            style="flex-direction: column; align-items: flex-start"
-          >
-            <label>水平偏移 (X):</label>
-            <input type="number" id="xOffset" min="0" max="500" value="20" />
+        <div class="skill-row">
+          <div class="skill-left">
+            <img src="assets/images/octopus.png" />
+            <div><div class="skill-label">章魚砲台</div></div>
           </div>
-          <div
-            class="setting-item"
-            style="flex-direction: column; align-items: flex-start"
-          >
-            <label>垂直偏移 (Y):</label>
-            <input type="number" id="yOffset" min="0" max="500" value="20" />
+          <div class="skill-row-right">
+            <button
+              class="sound-btn"
+              id="snd-octopus"
+              onclick="pickSound('octopus')"
+            >
+              🔇 無音效
+            </button>
+            <label class="toggle">
+              <input
+                type="checkbox"
+                id="tog-octopus"
+                checked
+                onchange="toggle('octopus',this.checked)"
+              />
+              <span class="toggle-track"></span>
+            </label>
           </div>
         </div>
 
+        <div class="skill-row">
+          <div class="skill-left">
+            <img src="assets/images/bullseye.png" />
+            <div><div class="skill-label">精準砲擊</div></div>
+          </div>
+          <div class="skill-row-right">
+            <button
+              class="sound-btn"
+              id="snd-bullseye"
+              onclick="pickSound('bullseye')"
+            >
+              🔇 無音效
+            </button>
+            <label class="toggle">
+              <input
+                type="checkbox"
+                id="tog-bullseye"
+                checked
+                onchange="toggle('bullseye',this.checked)"
+              />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="skill-row">
+          <div class="skill-left">
+            <img src="assets/images/infinity.png" />
+            <div><div class="skill-label">魔力無限</div></div>
+          </div>
+          <div class="skill-row-right">
+            <button
+              class="sound-btn"
+              id="snd-infinity"
+              onclick="pickSound('infinity')"
+            >
+              🔇 無音效
+            </button>
+            <label class="toggle">
+              <input
+                type="checkbox"
+                id="tog-infinity"
+                checked
+                onchange="toggle('infinity',this.checked)"
+              />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="skill-row">
+          <div class="skill-left">
+            <img src="assets/images/holyShield.png" />
+            <div><div class="skill-label">聖盾護鎧</div></div>
+          </div>
+          <div class="skill-row-right">
+            <button
+              class="sound-btn"
+              id="snd-holyShield"
+              onclick="pickSound('holyShield')"
+            >
+              🔇 無音效
+            </button>
+            <label class="toggle">
+              <input
+                type="checkbox"
+                id="tog-holyShield"
+                checked
+                onchange="toggle('holyShield',this.checked)"
+              />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="skill-row">
+          <div class="skill-left">
+            <img src="assets/images/blackwater.png" />
+            <div><div class="skill-label">黑水</div></div>
+          </div>
+          <div class="skill-row-right">
+            <button
+              class="sound-btn"
+              id="snd-blackwater"
+              onclick="pickSound('blackwater')"
+            >
+              🔇 無音效
+            </button>
+            <label class="toggle">
+              <input
+                type="checkbox"
+                id="tog-blackwater"
+                checked
+                onchange="toggle('blackwater',this.checked)"
+              />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="skill-row">
+          <div class="skill-left">
+            <img src="assets/images/blackwater.png" style="opacity: 0.6" />
+            <div>
+              <div class="skill-label">黑水（備用）</div>
+              <div class="skill-sub">忘按時用，有防呆</div>
+            </div>
+          </div>
+          <div class="skill-row-right">
+            <button
+              class="sound-btn"
+              id="snd-blackwater2"
+              onclick="pickSound('blackwater2')"
+            >
+              🔇 無音效
+            </button>
+            <label class="toggle">
+              <input
+                type="checkbox"
+                id="tog-blackwater2"
+                checked
+                onchange="toggle('blackwater2',this.checked)"
+              />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="hint">開關即時生效，設定自動儲存</div>
+      </div>
+
+      <!-- 自定義技能 -->
+      <div class="section">
+        <div class="section-title">自定義技能</div>
+        <div id="customList"></div>
         <button
-          class="btn btn-test"
-          id="testNotificationBtn"
-          style="width: 100%; margin-top: 10px"
+          onclick="openCustomModal(null)"
+          style="
+            width: 100%;
+            padding: 9px;
+            margin-top: 8px;
+            background: rgba(102, 126, 234, 0.2);
+            color: #667eea;
+            border: 1px dashed rgba(102, 126, 234, 0.4);
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            font-family: 'Microsoft JhengHei', Arial;
+          "
         >
-          🔔 測試通知位置
+          ＋ 新增技能
         </button>
       </div>
 
-      <!-- 技能參數設定 -->
-      <div class="section">
-        <h2>⚔️ 技能參數</h2>
-
-        <div class="setting-item">
-          <label>🚢 海盜船最大血量:</label>
-          <input
-            type="number"
-            id="pirateMaxHP"
-            min="1"
-            max="99999"
-            value="1000"
-          />
-        </div>
-
-        <div class="setting-item">
-          <label>🚢 海盜船觸發閾值:</label>
-          <input
-            type="number"
-            id="pirateThreshold"
-            min="1"
-            max="1000"
-            value="50"
-          />
-        </div>
-
-        <div class="setting-item">
-          <label>🚢 海盜船冷卻時間 (秒):</label>
-          <input
-            type="number"
-            id="pirateCooldown"
-            min="1"
-            max="300"
-            value="60"
-          />
-        </div>
-
-        <div class="setting-item">
-          <label>🦅 海鷗冷卻時間 (秒):</label>
-          <input
-            type="number"
-            id="seagullCooldown"
-            min="1"
-            max="300"
-            value="5"
-          />
-        </div>
-
-        <div class="setting-item">
-          <label>🐙 章魚冷卻時間 (秒):</label>
-          <input
-            type="number"
-            id="octopusCooldown"
-            min="1"
-            max="300"
-            value="10"
-          />
-        </div>
-      </div>
-
-      <!-- 按鈕 -->
-      <div class="button-group">
-        <button class="btn btn-secondary" onclick="window.close()">取消</button>
-        <button class="btn btn-primary" id="saveSettingsBtn">
-          💾 儲存設定
-        </button>
+      <div class="btn-row">
+        <button class="btn-close-btn" onclick="window.close()">關閉</button>
       </div>
     </div>
 
-    <script src="settings-renderer.js"></script>
+    <script>
+      const ids = [
+        "seagull",
+        "octopus",
+        "bullseye",
+        "infinity",
+        "holyShield",
+        "blackwater",
+        "blackwater2",
+      ];
+
+      window.electronAPI.onSettingsLoaded((s) => {
+        if (s.notifScreen) setScreenBtn(s.notifScreen);
+        if (!s.skills) return;
+        ids.forEach((id) => {
+          const cb = document.getElementById("tog-" + id);
+          if (cb && s.skills[id] !== undefined) {
+            cb.checked = !s.skills[id].muted;
+          }
+        });
+      });
+
+      function toggle(skillId, visible) {
+        window.electronAPI.updateSkillConfig({ skillId, muted: !visible });
+      }
+
+      // ── 音效管理 ────────────────────────────────────────
+      function pickSound(skillId) {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "audio/*";
+        input.onchange = (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const data = ev.target.result;
+            window.electronAPI.updateSkillConfig({ skillId, sound: data });
+            updateSoundBtn(skillId, true);
+          };
+          reader.readAsDataURL(file);
+        };
+        input.click();
+      }
+
+      function clearSound(skillId) {
+        window.electronAPI.updateSkillConfig({ skillId, sound: null });
+        updateSoundBtn(skillId, false);
+      }
+
+      function updateSoundBtn(skillId, hasSound) {
+        const btn = document.getElementById("snd-" + skillId);
+        if (!btn) return;
+        if (hasSound) {
+          btn.textContent = "🔊 有音效";
+          btn.classList.add("has-sound");
+          btn.onclick = () => {
+            if (confirm("要清除這個技能的音效嗎？")) clearSound(skillId);
+          };
+        } else {
+          btn.textContent = "🔇 無音效";
+          btn.classList.remove("has-sound");
+          btn.onclick = () => pickSound(skillId);
+        }
+      }
+
+      function onNotifScreenChange(value) {
+        window.electronAPI.updateNotifScreen(value);
+        setScreenBtn(value);
+      }
+
+      function setScreenBtn(value) {
+        document.querySelectorAll(".screen-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.val === value);
+        });
+      }
+    </script>
+    <!-- 自定義技能彈窗 -->
+    <div class="modal-overlay" id="customModal">
+      <div class="modal">
+        <h3 id="modalTitle">新增技能</h3>
+        <input type="hidden" id="editSkillId" />
+
+        <div>
+          <label>技能名稱</label>
+          <input
+            type="text"
+            id="csName"
+            placeholder="例：龍之怒"
+            maxlength="12"
+          />
+        </div>
+
+        <div class="modal-row">
+          <div>
+            <label>冷卻秒數</label>
+            <input
+              type="number"
+              id="csCooldown"
+              value="30"
+              min="1"
+              max="9999"
+            />
+          </div>
+          <div>
+            <label>提早通知（秒）</label>
+            <input type="number" id="csEarlyNotify" value="0" min="0" />
+          </div>
+        </div>
+
+        <div>
+          <label>框框顏色</label>
+          <div style="display: flex; gap: 8px; align-items: center">
+            <input
+              type="color"
+              id="csColor"
+              value="#667eea"
+              style="
+                width: 40px;
+                height: 32px;
+                border: none;
+                background: none;
+                cursor: pointer;
+                padding: 0;
+              "
+            />
+            <span id="csColorHex" style="color: #aaa; font-size: 12px"
+              >#667eea</span
+            >
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <div
+                onclick="pickColor('#667eea')"
+                style="
+                  width: 20px;
+                  height: 20px;
+                  border-radius: 4px;
+                  background: #667eea;
+                  cursor: pointer;
+                "
+              ></div>
+              <div
+                onclick="pickColor('#51cf66')"
+                style="
+                  width: 20px;
+                  height: 20px;
+                  border-radius: 4px;
+                  background: #51cf66;
+                  cursor: pointer;
+                "
+              ></div>
+              <div
+                onclick="pickColor('#ff6b6b')"
+                style="
+                  width: 20px;
+                  height: 20px;
+                  border-radius: 4px;
+                  background: #ff6b6b;
+                  cursor: pointer;
+                "
+              ></div>
+              <div
+                onclick="pickColor('#ffa94d')"
+                style="
+                  width: 20px;
+                  height: 20px;
+                  border-radius: 4px;
+                  background: #ffa94d;
+                  cursor: pointer;
+                "
+              ></div>
+              <div
+                onclick="pickColor('#f06595')"
+                style="
+                  width: 20px;
+                  height: 20px;
+                  border-radius: 4px;
+                  background: #f06595;
+                  cursor: pointer;
+                "
+              ></div>
+              <div
+                onclick="pickColor('#74c0fc')"
+                style="
+                  width: 20px;
+                  height: 20px;
+                  border-radius: 4px;
+                  background: #74c0fc;
+                  cursor: pointer;
+                "
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label>技能圖片（選填）</label>
+          <div style="display: flex; gap: 8px; align-items: center">
+            <button
+              onclick="document.getElementById('csImageInput').click()"
+              style="
+                padding: 6px 12px;
+                background: rgba(255, 255, 255, 0.08);
+                border: 1px solid rgba(255, 255, 255, 0.15);
+                border-radius: 6px;
+                color: #ccc;
+                font-size: 12px;
+                cursor: pointer;
+                font-family: 'Microsoft JhengHei', Arial;
+              "
+            >
+              選擇圖片
+            </button>
+            <img
+              id="csImagePreview"
+              src=""
+              style="
+                width: 32px;
+                height: 32px;
+                object-fit: contain;
+                border-radius: 4px;
+                display: none;
+              "
+            />
+            <span id="csImageNone" style="color: #555; font-size: 11px"
+              >未選擇</span
+            >
+          </div>
+          <input
+            type="file"
+            id="csImageInput"
+            accept="image/*"
+            style="display: none"
+            onchange="handleImageUpload(this)"
+          />
+          <input type="hidden" id="csImageData" />
+        </div>
+
+        <div>
+          <label>提早通知音效（選填）</label>
+          <div style="display: flex; gap: 8px; align-items: center">
+            <button
+              id="csSoundBtn"
+              onclick="document.getElementById('csSoundInput').click()"
+              style="
+                padding: 6px 12px;
+                background: rgba(255, 255, 255, 0.08);
+                border: 1px solid rgba(255, 255, 255, 0.15);
+                border-radius: 6px;
+                color: #ccc;
+                font-size: 12px;
+                cursor: pointer;
+                font-family: 'Microsoft JhengHei', Arial;
+              "
+            >
+              🔇 選擇音效
+            </button>
+            <button
+              id="csSoundClear"
+              onclick="clearCsSound()"
+              style="
+                display: none;
+                padding: 6px 10px;
+                background: rgba(255, 107, 107, 0.2);
+                border: 1px solid rgba(255, 107, 107, 0.3);
+                border-radius: 6px;
+                color: #ff6b6b;
+                font-size: 12px;
+                cursor: pointer;
+                font-family: 'Microsoft JhengHei', Arial;
+              "
+            >
+              清除
+            </button>
+          </div>
+          <input
+            type="file"
+            id="csSoundInput"
+            accept="audio/*"
+            style="display: none"
+            onchange="handleSoundUpload(this)"
+          />
+          <input type="hidden" id="csSoundData" />
+        </div>
+
+        <div class="modal-btns">
+          <button
+            class="btn-delete"
+            id="btnDelete"
+            style="display: none"
+            onclick="deleteCustomSkill()"
+          >
+            刪除
+          </button>
+          <button class="btn-cancel" onclick="closeCustomModal()">取消</button>
+          <button class="btn-save" onclick="saveCustomSkill()">儲存</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let customSkills = [];
+
+      window.electronAPI.onCustomSkillsLoaded((list) => {
+        customSkills = list || [];
+        renderCustomList();
+      });
+
+      window.electronAPI.onCustomSkillsUpdated((list) => {
+        customSkills = list || [];
+        renderCustomList();
+      });
+
+      function renderCustomList() {
+        const el = document.getElementById("customList");
+        el.innerHTML = "";
+        customSkills.forEach((cs) => {
+          const div = document.createElement("div");
+          div.className = "custom-item";
+          div.innerHTML = `
+          <div class="custom-item-color" style="background:${
+            cs.color || "#667eea"
+          }"></div>
+          ${
+            cs.image
+              ? `<img class="custom-item-img" src="${cs.image}">`
+              : '<div style="width:32px;height:32px;background:rgba(255,255,255,0.05);border-radius:4px;"></div>'
+          }
+          <div class="custom-item-info">
+            <div class="custom-item-name">${cs.name || "未命名"}</div>
+            <div class="custom-item-sub">冷卻 ${cs.cooldown || 30}s${
+            cs.earlyNotify ? ` · 提早 ${cs.earlyNotify}s` : ""
+          }</div>
+          </div>
+          <button class="custom-item-edit" onclick="openCustomModal('${
+            cs.id
+          }')">編輯</button>
+        `;
+          el.appendChild(div);
+        });
+      }
+
+      function openCustomModal(skillId) {
+        const modal = document.getElementById("customModal");
+        if (skillId) {
+          const cs = customSkills.find((s) => s.id === skillId);
+          if (!cs) return;
+          document.getElementById("modalTitle").textContent = "編輯技能";
+          document.getElementById("editSkillId").value = skillId;
+          document.getElementById("csName").value = cs.name || "";
+          document.getElementById("csCooldown").value = cs.cooldown || 30;
+          document.getElementById("csEarlyNotify").value = cs.earlyNotify || 0;
+          document.getElementById("csColor").value = cs.color || "#667eea";
+          document.getElementById("csColorHex").textContent =
+            cs.color || "#667eea";
+          document.getElementById("csImageData").value = cs.image || "";
+          if (cs.image) {
+            document.getElementById("csImagePreview").src = cs.image;
+            document.getElementById("csImagePreview").style.display = "block";
+            document.getElementById("csImageNone").style.display = "none";
+          } else {
+            document.getElementById("csImagePreview").style.display = "none";
+            document.getElementById("csImageNone").style.display = "inline";
+          }
+          // 音效
+          document.getElementById("csSoundData").value = cs.sound || "";
+          if (cs.sound) {
+            document.getElementById("csSoundBtn").textContent = "🔊 已有音效";
+            document.getElementById("csSoundBtn").style.color = "#51cf66";
+            document.getElementById("csSoundClear").style.display =
+              "inline-block";
+          } else {
+            document.getElementById("csSoundBtn").textContent = "🔇 選擇音效";
+            document.getElementById("csSoundBtn").style.color = "#ccc";
+            document.getElementById("csSoundClear").style.display = "none";
+          }
+          document.getElementById("btnDelete").style.display = "block";
+        } else {
+          document.getElementById("modalTitle").textContent = "新增技能";
+          document.getElementById("editSkillId").value = "";
+          document.getElementById("csName").value = "";
+          document.getElementById("csCooldown").value = 30;
+          document.getElementById("csEarlyNotify").value = 0;
+          document.getElementById("csColor").value = "#667eea";
+          document.getElementById("csColorHex").textContent = "#667eea";
+          document.getElementById("csImageData").value = "";
+          document.getElementById("csImagePreview").style.display = "none";
+          document.getElementById("csImageNone").style.display = "inline";
+          document.getElementById("csSoundData").value = "";
+          document.getElementById("csSoundBtn").textContent = "🔇 選擇音效";
+          document.getElementById("csSoundBtn").style.color = "#ccc";
+          document.getElementById("csSoundClear").style.display = "none";
+          document.getElementById("csSoundInput").value = "";
+          document.getElementById("btnDelete").style.display = "none";
+        }
+        modal.classList.add("show");
+      }
+
+      function closeCustomModal() {
+        document.getElementById("customModal").classList.remove("show");
+      }
+
+      function pickColor(hex) {
+        document.getElementById("csColor").value = hex;
+        document.getElementById("csColorHex").textContent = hex;
+      }
+
+      document.getElementById("csColor").addEventListener("input", function () {
+        document.getElementById("csColorHex").textContent = this.value;
+      });
+
+      function handleImageUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const data = e.target.result;
+          document.getElementById("csImageData").value = data;
+          document.getElementById("csImagePreview").src = data;
+          document.getElementById("csImagePreview").style.display = "block";
+          document.getElementById("csImageNone").style.display = "none";
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function handleSoundUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          document.getElementById("csSoundData").value = e.target.result;
+          document.getElementById("csSoundBtn").textContent = "🔊 " + file.name;
+          document.getElementById("csSoundBtn").style.color = "#51cf66";
+          document.getElementById("csSoundClear").style.display =
+            "inline-block";
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function clearCsSound() {
+        document.getElementById("csSoundData").value = "";
+        document.getElementById("csSoundBtn").textContent = "🔇 選擇音效";
+        document.getElementById("csSoundBtn").style.color = "#ccc";
+        document.getElementById("csSoundClear").style.display = "none";
+        document.getElementById("csSoundInput").value = "";
+      }
+
+      function saveCustomSkill() {
+        const name = document.getElementById("csName").value.trim();
+        if (!name) {
+          alert("請輸入技能名稱");
+          return;
+        }
+        const skill = {
+          name,
+          cooldown: parseInt(document.getElementById("csCooldown").value) || 30,
+          earlyNotify:
+            parseInt(document.getElementById("csEarlyNotify").value) || 0,
+          color: document.getElementById("csColor").value,
+          image: document.getElementById("csImageData").value,
+          sound: document.getElementById("csSoundData").value || null,
+          muted: false,
+          hotkey: null,
+        };
+        const editId = document.getElementById("editSkillId").value;
+        if (editId) {
+          skill.id = editId;
+          window.electronAPI.updateCustomSkill(skill);
+        } else {
+          window.electronAPI.addCustomSkill(skill);
+        }
+        closeCustomModal();
+      }
+
+      function deleteCustomSkill() {
+        const id = document.getElementById("editSkillId").value;
+        if (!id) return;
+        if (confirm("確定刪除這個技能？")) {
+          window.electronAPI.deleteCustomSkill(id);
+          closeCustomModal();
+        }
+      }
+    </script>
   </body>
 </html>

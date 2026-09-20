@@ -2,13 +2,14 @@
 <html lang="zh-TW">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>楓之谷技能追蹤器</title>
     <style>
       * {
         margin: 0;
         padding: 0;
         box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
       }
 
       body {
@@ -68,29 +69,29 @@
         font-size: 14px;
         transition: all 0.2s;
       }
-
       .btn-minimize {
         background: #667eea;
         color: white;
       }
-
-      /* 時鐘按鈕 */
       .btn-clock {
         background: #ffa94d;
         color: white;
         font-size: 13px;
       }
-
       .btn-close {
         background: #ff6b6b;
         color: white;
       }
-
+      .btn-settings {
+        background: #51cf66;
+        color: white;
+        font-size: 12px;
+      }
       .btn-header:hover {
         transform: scale(1.1);
       }
 
-      /* 一般技能卡片 (綠框) */
+      /* 技能卡片 */
       .skill-card {
         background: rgba(255, 255, 255, 0.05);
         border: 1px solid rgba(255, 255, 255, 0.1);
@@ -98,12 +99,15 @@
         padding: 10px;
         margin-bottom: 8px;
         -webkit-app-region: no-drag;
+        position: relative;
+        transition: opacity 0.3s;
       }
 
-      /* 黑水技能卡片 - 跟其他卡片相同樣式 */
-      .skill-card.danger {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+      /* 技能隱藏由設定頁控制 */
+
+      /* 隱藏技能卡片（由設定頁控制） */
+      .skill-card.hidden {
+        display: none;
       }
 
       .skill-header {
@@ -120,8 +124,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        flex-shrink: 0;
       }
-
       .skill-icon img {
         width: 35px;
         height: 35px;
@@ -130,14 +134,11 @@
       .skill-info {
         flex: 1;
       }
-
       .skill-name {
         color: white;
-        font-size: 18px;
+        font-size: 13px;
         font-weight: bold;
       }
-
-      /* 黑水技能名稱 - 正常白色 */
 
       .skill-status {
         color: #51cf66;
@@ -145,12 +146,9 @@
         font-weight: bold;
         margin-top: 2px;
       }
-
       .skill-status.cooling {
         color: #ff6b6b;
       }
-
-      /* 黑水冷卻中 - 正常紅色（跟其他技能一致） */
 
       .skill-details {
         display: flex;
@@ -168,17 +166,43 @@
         font-size: 11px;
         cursor: pointer;
         transition: all 0.2s;
+        min-width: 32px;
+        text-align: center;
       }
-
       .hotkey-display:hover {
         background: rgba(102, 126, 234, 0.5);
       }
 
-      /* 黑水快捷鍵按鈕 - 正常樣式 */
+      /* 無快捷鍵狀態 */
+      .hotkey-display.no-key {
+        color: rgba(102, 126, 234, 0.5);
+        background: rgba(102, 126, 234, 0.1);
+        font-style: italic;
+      }
+
+      /* 重置按鈕 */
+      .btn-reset {
+        background: rgba(255, 107, 107, 0.25);
+        color: #ff6b6b;
+        border: none;
+        border-radius: 4px;
+        padding: 3px 8px;
+        font-size: 11px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .btn-reset:hover {
+        background: rgba(255, 107, 107, 0.5);
+      }
+
+      /* 自定義技能卡片邊框顏色 */
+      .skill-card.custom {
+        border-left: 3px solid #667eea;
+      }
 
       .hotkey-edit-mode {
-        background: rgba(81, 207, 102, 0.5);
-        color: white;
+        background: rgba(81, 207, 102, 0.5) !important;
+        color: white !important;
         animation: pulse 1s infinite;
       }
 
@@ -197,7 +221,6 @@
         align-items: center;
         gap: 5px;
       }
-
       .config-label {
         color: #aaa;
         font-size: 11px;
@@ -213,13 +236,10 @@
         font-size: 11px;
         text-align: center;
       }
-
       .config-input:focus {
         outline: none;
         border-color: #667eea;
       }
-
-      /* 黑水閃爍警示（冷卻中，只閃邊框） */
     </style>
   </head>
   <body>
@@ -227,13 +247,19 @@
       <div class="header">
         <div class="title">⚔️ 技能追蹤器</div>
         <div class="controls">
-          <!-- 時鐘按鈕 -->
           <button
             class="btn-header btn-clock"
             onclick="openClockWindow()"
-            title="10秒計時器"
+            title="計時器"
           >
             🕐
+          </button>
+          <button
+            class="btn-header btn-settings"
+            onclick="openSettings()"
+            title="設定"
+          >
+            ⚙️
           </button>
           <button class="btn-header btn-minimize" onclick="minimizeWindow()">
             −
@@ -245,7 +271,7 @@
       </div>
 
       <!-- 海鷗特戰隊 -->
-      <div class="skill-card">
+      <div class="skill-card" id="card-seagull">
         <div class="skill-header">
           <div class="skill-icon">
             <img src="assets/images/seagull.png" alt="海鷗特戰隊" />
@@ -264,11 +290,44 @@
           >
             V
           </div>
+          <div class="config-group">
+            <span class="config-label">冷卻:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="seagullCooldown"
+              value="5"
+              min="1"
+              max="9999"
+              onchange="updateSkillCfg('seagull')"
+            />
+            <span class="config-label">秒</span>
+          </div>
+          <div class="config-group">
+            <span class="config-label">提早:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="seagullEarly"
+              value="0"
+              min="0"
+              max="999"
+              onchange="updateSkillCfg('seagull')"
+            />
+            <span class="config-label">秒</span>
+          </div>
+          <button
+            class="btn-reset"
+            onclick="resetSkill('seagull')"
+            title="重置冷卻"
+          >
+            ↺ 重置
+          </button>
         </div>
       </div>
 
       <!-- 章魚砲台 -->
-      <div class="skill-card">
+      <div class="skill-card" id="card-octopus">
         <div class="skill-header">
           <div class="skill-icon">
             <img src="assets/images/octopus.png" alt="章魚砲台" />
@@ -287,11 +346,44 @@
           >
             B
           </div>
+          <div class="config-group">
+            <span class="config-label">冷卻:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="octopusCooldown"
+              value="10"
+              min="1"
+              max="9999"
+              onchange="updateSkillCfg('octopus')"
+            />
+            <span class="config-label">秒</span>
+          </div>
+          <div class="config-group">
+            <span class="config-label">提早:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="octopusEarly"
+              value="0"
+              min="0"
+              max="999"
+              onchange="updateSkillCfg('octopus')"
+            />
+            <span class="config-label">秒</span>
+          </div>
+          <button
+            class="btn-reset"
+            onclick="resetSkill('octopus')"
+            title="重置冷卻"
+          >
+            ↺ 重置
+          </button>
         </div>
       </div>
 
       <!-- 精準砲擊 -->
-      <div class="skill-card">
+      <div class="skill-card" id="card-bullseye">
         <div class="skill-header">
           <div class="skill-icon">
             <img src="assets/images/bullseye.png" alt="精準砲擊" />
@@ -317,9 +409,9 @@
               class="config-input"
               id="bullseyeDuration"
               value="31"
-              min="20"
-              max="50"
-              onchange="updateBullseyeConfig()"
+              min="1"
+              max="9999"
+              onchange="updateSkillCfg('bullseye')"
             />
             <span class="config-label">秒</span>
           </div>
@@ -331,16 +423,23 @@
               id="bullseyeEarly"
               value="5"
               min="0"
-              max="20"
-              onchange="updateBullseyeConfig()"
+              max="999"
+              onchange="updateSkillCfg('bullseye')"
             />
-            <span class="config-label">秒通知</span>
+            <span class="config-label">秒</span>
           </div>
+          <button
+            class="btn-reset"
+            onclick="resetSkill('bullseye')"
+            title="重置冷卻"
+          >
+            ↺ 重置
+          </button>
         </div>
       </div>
 
       <!-- 魔力無限 -->
-      <div class="skill-card">
+      <div class="skill-card" id="card-infinity">
         <div class="skill-header">
           <div class="skill-icon">
             <img src="assets/images/infinity.png" alt="魔力無限" />
@@ -359,12 +458,44 @@
           >
             M
           </div>
-          <div class="config-label">| 冷卻: 7分鐘</div>
+          <div class="config-group">
+            <span class="config-label">冷卻:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="infinityCooldown"
+              value="420"
+              min="1"
+              max="9999"
+              onchange="updateSkillCfg('infinity')"
+            />
+            <span class="config-label">秒</span>
+          </div>
+          <div class="config-group">
+            <span class="config-label">提早:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="infinityEarly"
+              value="0"
+              min="0"
+              max="999"
+              onchange="updateSkillCfg('infinity')"
+            />
+            <span class="config-label">秒</span>
+          </div>
+          <button
+            class="btn-reset"
+            onclick="resetSkill('infinity')"
+            title="重置冷卻"
+          >
+            ↺ 重置
+          </button>
         </div>
       </div>
 
       <!-- 聖盾護鎧 -->
-      <div class="skill-card">
+      <div class="skill-card" id="card-holyShield">
         <div class="skill-header">
           <div class="skill-icon">
             <img src="assets/images/holyShield.png" alt="聖盾護鎧" />
@@ -391,16 +522,36 @@
               id="holyShieldCooldown"
               value="180"
               min="1"
-              max="999"
-              onchange="updateHolyShieldConfig()"
+              max="9999"
+              onchange="updateSkillCfg('holyShield')"
             />
             <span class="config-label">秒</span>
           </div>
+          <div class="config-group">
+            <span class="config-label">提早:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="holyShieldEarly"
+              value="0"
+              min="0"
+              max="999"
+              onchange="updateSkillCfg('holyShield')"
+            />
+            <span class="config-label">秒</span>
+          </div>
+          <button
+            class="btn-reset"
+            onclick="resetSkill('holyShield')"
+            title="重置冷卻"
+          >
+            ↺ 重置
+          </button>
         </div>
       </div>
 
-      <!-- ★ 黑水 (紅框) -->
-      <div class="skill-card danger" id="blackwaterCard">
+      <!-- 黑水 -->
+      <div class="skill-card" id="card-blackwater">
         <div class="skill-header">
           <div class="skill-icon">
             <img src="assets/images/blackwater.png" alt="黑水" />
@@ -420,6 +571,19 @@
             J
           </div>
           <div class="config-group">
+            <span class="config-label">冷卻:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="blackwaterCooldown"
+              value="70"
+              min="1"
+              max="9999"
+              onchange="updateSkillCfg('blackwater')"
+            />
+            <span class="config-label">秒</span>
+          </div>
+          <div class="config-group">
             <span class="config-label">提早:</span>
             <input
               type="number"
@@ -427,14 +591,79 @@
               id="blackwaterEarly"
               value="5"
               min="0"
-              max="30"
-              onchange="updateBlackwaterConfig()"
+              max="999"
+              onchange="updateSkillCfg('blackwater')"
             />
-            <span class="config-label">秒通知</span>
+            <span class="config-label">秒</span>
           </div>
-          <div class="config-label">| 冷卻: 70秒</div>
+          <button
+            class="btn-reset"
+            onclick="resetSkill('blackwater')"
+            title="重置冷卻"
+          >
+            ↺ 重置
+          </button>
         </div>
       </div>
+
+      <!-- 黑水（備用）：同樣有防呆，忘記按的補救 -->
+      <div class="skill-card" id="card-blackwater2">
+        <div class="skill-header">
+          <div class="skill-icon" style="opacity: 0.7">
+            <img src="assets/images/blackwater.png" alt="黑水備用" />
+          </div>
+          <div class="skill-info">
+            <div class="skill-name" style="color: #aaa">黑水（備用）</div>
+            <div class="skill-status" id="blackwater2Status">就緒</div>
+          </div>
+        </div>
+        <div class="skill-details">
+          <div class="config-label">快捷鍵:</div>
+          <div
+            class="hotkey-display no-key"
+            id="blackwater2Hotkey"
+            onclick="editHotkey('blackwater2')"
+          >
+            無
+          </div>
+          <div class="config-group">
+            <span class="config-label">冷卻:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="blackwater2Cooldown"
+              value="70"
+              min="1"
+              max="9999"
+              onchange="updateSkillCfg('blackwater2')"
+            />
+            <span class="config-label">秒</span>
+          </div>
+          <div class="config-group">
+            <span class="config-label">提早:</span>
+            <input
+              type="number"
+              class="config-input"
+              id="blackwater2Early"
+              value="5"
+              min="0"
+              max="999"
+              onchange="updateSkillCfg('blackwater2')"
+            />
+            <span class="config-label">秒</span>
+          </div>
+          <button
+            class="btn-reset"
+            onclick="resetSkill('blackwater2')"
+            title="重置冷卻"
+          >
+            ↺ 重置
+          </button>
+        </div>
+      </div>
+
+      <!-- 自定義技能卡片區 -->
+      <div id="customSkillsContainer"></div>
 
       <!-- 底部署名 -->
       <div class="footer-author">by 拿槍的烏薩奇</div>
@@ -443,22 +672,54 @@
     <script>
       let editingHotkey = null;
 
+      // ── 音效播放 ──────────────────────────────────────────
+      function playSkillSound(skillId) {
+        // 從 settings 的 skills 或 customSkills 取 sound
+        const s = window._skillSounds && window._skillSounds[skillId];
+        if (!s) return;
+        try {
+          const audio = new Audio(s);
+          audio.volume = 1.0;
+          audio.play().catch(() => {});
+        } catch (e) {}
+      }
+
+      // 同步音效快取（settings 載入後呼叫）
+      function syncSoundCache(settings) {
+        window._skillSounds = {};
+        if (settings.skills) {
+          for (const [id, s] of Object.entries(settings.skills)) {
+            if (s.sound) window._skillSounds[id] = s.sound;
+          }
+        }
+        if (settings.customSkills) {
+          for (const cs of settings.customSkills) {
+            if (cs.sound) window._skillSounds[cs.id] = cs.sound;
+          }
+        }
+      }
+
+      // ── 技能資料 ──────────────────────────────────────────
       const skills = {
         seagull: {
           name: "海鷗特戰隊",
           icon: "assets/images/seagull.png",
           cooldown: 5,
+          earlyNotify: 0,
           remaining: 0,
           isReady: true,
           timer: null,
+          hasEarlyNotified: false,
         },
         octopus: {
           name: "章魚砲台",
           icon: "assets/images/octopus.png",
           cooldown: 10,
+          earlyNotify: 0,
           remaining: 0,
           isReady: true,
           timer: null,
+          hasEarlyNotified: false,
         },
         bullseye: {
           name: "精準砲擊",
@@ -474,26 +735,39 @@
           name: "魔力無限",
           icon: "assets/images/infinity.png",
           cooldown: 420,
+          earlyNotify: 0,
           remaining: 0,
           isReady: true,
           timer: null,
+          hasEarlyNotified: false,
         },
         holyShield: {
           name: "聖盾護鎧",
           icon: "assets/images/holyShield.png",
           cooldown: 180,
+          earlyNotify: 0,
           remaining: 0,
           isReady: true,
           timer: null,
+          hasEarlyNotified: false,
         },
-        // ★ 黑水：按下後 70 秒冷卻，不可中途重置
         blackwater: {
           name: "黑水",
           icon: "assets/images/blackwater.png",
           cooldown: 70,
           earlyNotify: 5,
           remaining: 0,
-          isReady: true, // true = 就緒（可被觸發）
+          isReady: true,
+          timer: null,
+          hasEarlyNotified: false,
+        },
+        blackwater2: {
+          name: "黑水（備用）",
+          icon: "assets/images/blackwater.png",
+          cooldown: 70,
+          earlyNotify: 5,
+          remaining: 0,
+          isReady: true,
           timer: null,
           hasEarlyNotified: false,
         },
@@ -506,9 +780,9 @@
           if (prev) prev.classList.remove("hotkey-edit-mode");
         }
         editingHotkey = skillId;
-        const element = document.getElementById(skillId + "Hotkey");
-        element.classList.add("hotkey-edit-mode");
-        element.textContent = "按任意鍵...";
+        const el = document.getElementById(skillId + "Hotkey");
+        el.classList.add("hotkey-edit-mode");
+        el.textContent = "按任意鍵...";
       }
 
       document.addEventListener("keydown", (e) => {
@@ -516,116 +790,157 @@
         e.preventDefault();
 
         let key = "",
-          displayName = "";
+          display = "";
 
-        if (e.key.startsWith("F") && e.key.length <= 3) {
+        // ESC = 清除，設為 None
+        if (e.key === "Escape") {
+          const el = document.getElementById(editingHotkey + "Hotkey");
+          el.classList.remove("hotkey-edit-mode");
+          el.classList.add("no-key");
+          el.textContent = "無";
+          window.electronAPI.updateHotkey({
+            skill: editingHotkey,
+            hotkey: null,
+          });
+          editingHotkey = null;
+          return;
+        }
+
+        // F1-F12
+        if (
+          e.key.startsWith("F") &&
+          e.key.length <= 3 &&
+          !isNaN(e.key.slice(1))
+        ) {
           key = e.key;
-          displayName = e.key;
-        } else if (e.key.length === 1 && e.key.match(/[a-zA-Z]/)) {
+          display = e.key;
+        }
+        // 字母
+        else if (e.key.length === 1 && /[a-zA-Z]/.test(e.key)) {
           key = "Key" + e.key.toUpperCase();
-          displayName = e.key.toUpperCase();
-        } else if (e.key.length === 1 && e.key.match(/[0-9]/)) {
+          display = e.key.toUpperCase();
+        }
+        // 數字列
+        else if (
+          e.key.length === 1 &&
+          /[0-9]/.test(e.key) &&
+          e.location !== 3
+        ) {
           key = "Digit" + e.key;
-          displayName = e.key;
-        } else if (
-          e.code === "ControlLeft" ||
-          e.code === "ControlRight" ||
-          e.key === "Control"
-        ) {
-          key = "Ctrl";
-          displayName = "Ctrl";
-        } else if (
-          e.code === "AltLeft" ||
-          e.code === "AltRight" ||
-          e.key === "Alt"
-        ) {
-          key = "Alt";
-          displayName = "Alt";
-        } else if (
-          e.code === "ShiftLeft" ||
-          e.code === "ShiftRight" ||
-          e.key === "Shift"
-        ) {
-          key = "Shift";
-          displayName = "Shift";
-        } else if (e.key === "ArrowUp") {
+          display = e.key;
+        }
+        // Ctrl / Alt / Shift
+        else if (e.key === "Control") {
+          key = e.location === 2 ? "CtrlRight" : "Ctrl";
+          display = "Ctrl";
+        } else if (e.key === "Alt") {
+          key = e.location === 2 ? "AltRight" : "Alt";
+          display = "Alt";
+        } else if (e.key === "Shift") {
+          key = e.location === 2 ? "ShiftRight" : "Shift";
+          display = "Shift";
+        }
+        // 方向鍵
+        else if (e.key === "ArrowUp") {
           key = "ArrowUp";
-          displayName = "↑";
+          display = "↑";
         } else if (e.key === "ArrowDown") {
           key = "ArrowDown";
-          displayName = "↓";
+          display = "↓";
         } else if (e.key === "ArrowLeft") {
           key = "ArrowLeft";
-          displayName = "←";
+          display = "←";
         } else if (e.key === "ArrowRight") {
           key = "ArrowRight";
-          displayName = "→";
-        } else if (e.key === "Delete" && e.location === 3) {
-          key = "NumDelete";
-          displayName = "Num.Del";
-        } else if (e.key === "Delete") {
-          key = "Delete";
-          displayName = "Del";
-        } else if (e.key === "Insert" && e.location === 3) {
-          key = "NumInsert";
-          displayName = "Num0Ins";
-        } else if (e.key === "Insert") {
-          key = "Insert";
-          displayName = "Ins";
-        } else if (e.key === "Home" && e.location === 3) {
-          key = "NumHome";
-          displayName = "Num7Home";
-        } else if (e.key === "Home") {
-          key = "Home";
-          displayName = "Home";
-        } else if (e.key === "End" && e.location === 3) {
-          key = "NumEnd";
-          displayName = "Num1End";
-        } else if (e.key === "End") {
-          key = "End";
-          displayName = "End";
-        } else if (e.key === "PageUp" && e.location === 3) {
-          key = "NumPageUp";
-          displayName = "Num9PgUp";
-        } else if (e.key === "PageUp") {
-          key = "PageUp";
-          displayName = "PgUp";
-        } else if (e.key === "PageDown" && e.location === 3) {
-          key = "NumPageDown";
-          displayName = "Num3PgDn";
-        } else if (e.key === "PageDown") {
-          key = "PageDown";
-          displayName = "PgDn";
-        } else if (e.code && e.code.startsWith("Numpad")) {
+          display = "→";
+        }
+        // 數字鍵盤
+        else if (e.code?.startsWith("Numpad")) {
           key = e.code;
-          if (e.code === "NumpadEnter") displayName = "Num↵";
-          else if (e.code === "NumpadAdd") displayName = "Num+";
-          else if (e.code === "NumpadSubtract") displayName = "Num-";
-          else if (e.code === "NumpadMultiply") displayName = "Num*";
-          else if (e.code === "NumpadDivide") displayName = "Num/";
-          else if (e.code === "NumpadDecimal") displayName = "Num.";
-          else displayName = e.code.replace("Numpad", "Num");
-        } else if (e.key === " " || e.code === "Space") {
+          const numMap = {
+            NumpadEnter: "Num↵",
+            NumpadAdd: "Num+",
+            NumpadSubtract: "Num-",
+            NumpadMultiply: "Num*",
+            NumpadDivide: "Num/",
+            NumpadDecimal: "Num.",
+          };
+          display = numMap[e.code] || e.code.replace("Numpad", "Num");
+        }
+        // 特殊鍵（區分主鍵盤 vs 數字鍵盤）
+        else if (e.key === "Delete") {
+          key = e.location === 3 ? "NumDelete" : "Delete";
+          display = e.location === 3 ? "Num.Del" : "Del";
+        } else if (e.key === "Insert") {
+          key = e.location === 3 ? "NumInsert" : "Insert";
+          display = e.location === 3 ? "Num0Ins" : "Ins";
+        } else if (e.key === "Home") {
+          key = e.location === 3 ? "NumHome" : "Home";
+          display = e.location === 3 ? "Num7" : "Home";
+        } else if (e.key === "End") {
+          key = e.location === 3 ? "NumEnd" : "End";
+          display = e.location === 3 ? "Num1" : "End";
+        } else if (e.key === "PageUp") {
+          key = e.location === 3 ? "NumPageUp" : "PageUp";
+          display = e.location === 3 ? "Num9" : "PgUp";
+        } else if (e.key === "PageDown") {
+          key = e.location === 3 ? "NumPageDown" : "PageDown";
+          display = e.location === 3 ? "Num3" : "PgDn";
+        }
+        // 空白鍵
+        else if (e.code === "Space") {
           key = "Space";
-          displayName = "空白";
-        } else if (e.key === "Enter" && e.code === "Enter") {
+          display = "空白";
+        } else if (e.code === "Enter") {
           key = "Enter";
-          displayName = "↵";
-        } else if (e.key === "Tab") {
+          display = "↵";
+        } else if (e.code === "Tab") {
           key = "Tab";
-          displayName = "Tab";
-        } else if (e.key === "Backspace") {
+          display = "Tab";
+        } else if (e.code === "Backspace") {
           key = "Backspace";
-          displayName = "←";
-        } else if (e.key === "Escape") {
-          key = "Escape";
-          displayName = "Esc";
+          display = "BS";
+        }
+        // ★ 符號鍵
+        else if (e.code === "Minus") {
+          key = "Minus";
+          display = "-";
+        } else if (e.code === "Equal") {
+          key = "Equal";
+          display = "=";
+        } else if (e.code === "BracketLeft") {
+          key = "BracketLeft";
+          display = "[";
+        } else if (e.code === "BracketRight") {
+          key = "BracketRight";
+          display = "]";
+        } else if (e.code === "Backslash") {
+          key = "Backslash";
+          display = "\\";
+        } else if (e.code === "Semicolon") {
+          key = "Semicolon";
+          display = ";";
+        } else if (e.code === "Quote") {
+          key = "Quote";
+          display = "'";
+        } else if (e.code === "Comma") {
+          key = "Comma";
+          display = ",";
+        } else if (e.code === "Period") {
+          key = "Period";
+          display = ".";
+        } else if (e.code === "Slash") {
+          key = "Slash";
+          display = "/";
+        } else if (e.code === "Backquote") {
+          key = "Backquote";
+          display = "`";
         }
 
         if (key) {
-          const element = document.getElementById(editingHotkey + "Hotkey");
-          element.textContent = displayName;
-          element.classList.remove("hotkey-edit-mode");
+          const el = document.getElementById(editingHotkey + "Hotkey");
+          el.classList.remove("hotkey-edit-mode", "no-key");
+          el.textContent = display;
           window.electronAPI.updateHotkey({
             skill: editingHotkey,
             hotkey: key,
@@ -634,66 +949,70 @@
         }
       });
 
-      // ── 設定更新 ─────────────────────────────────────────
-      function updateBullseyeConfig() {
-        const duration = parseInt(
-          document.getElementById("bullseyeDuration").value
-        );
-        const earlyNotify = parseInt(
-          document.getElementById("bullseyeEarly").value
-        );
-        skills.bullseye.duration = duration;
-        skills.bullseye.earlyNotify = earlyNotify;
-        window.electronAPI.updateSkillConfig({
-          skillId: "bullseye",
-          duration,
-          earlyNotify,
-        });
+      // ── 統一設定更新（冷卻/持續/提早通知）────────────────
+      function updateSkillCfg(skillId) {
+        const skill = skills[skillId];
+        if (!skill) return;
+        const cfg = { skillId };
+
+        // 冷卻（一般技能）
+        const cdEl = document.getElementById(skillId + "Cooldown");
+        if (cdEl) {
+          skill.cooldown = parseInt(cdEl.value) || skill.cooldown;
+          cfg.cooldown = skill.cooldown;
+        }
+
+        // 持續時間（精準砲擊）
+        const durEl = document.getElementById(skillId + "Duration");
+        if (durEl) {
+          skill.duration = parseInt(durEl.value) || skill.duration;
+          cfg.duration = skill.duration;
+        }
+
+        // 提早通知
+        const earlyEl = document.getElementById(skillId + "Early");
+        if (earlyEl) {
+          skill.earlyNotify = parseInt(earlyEl.value) || 0;
+          cfg.earlyNotify = skill.earlyNotify;
+        }
+
+        window.electronAPI.updateSkillConfig(cfg);
       }
 
-      function updateHolyShieldConfig() {
-        const cooldown = parseInt(
-          document.getElementById("holyShieldCooldown").value
-        );
-        skills.holyShield.cooldown = cooldown;
-        window.electronAPI.updateSkillConfig({
-          skillId: "holyShield",
-          cooldown,
-        });
-      }
-
-      function updateBlackwaterConfig() {
-        const earlyNotify = parseInt(
-          document.getElementById("blackwaterEarly").value
-        );
-        skills.blackwater.earlyNotify = earlyNotify;
-        window.electronAPI.updateSkillConfig({
-          skillId: "blackwater",
-          earlyNotify,
-        });
-      }
-
-      // ── 格式化時間 ─────────────────────────────────────────
+      // ── 格式化時間（純秒數）──────────────────────────────
       function formatTime(seconds) {
-        const mins = Math.floor(seconds / 60);
-        const secs = seconds % 60;
-        return mins > 0
-          ? `${mins}:${secs.toString().padStart(2, "0")}`
-          : `${secs}`;
+        return `${seconds}`;
       }
 
-      // ── 一般冷卻技能 ──────────────────────────────────────
+      // ── 一般冷卻技能（含提早通知）────────────────────────
       function startCooldown(skillId) {
         const skill = skills[skillId];
-        if (!skill.isReady) return;
-
+        if (!skill.isReady && !skill.retrigger) return;
+        // retrigger 模式：冷卻中也可重新計時
+        if (!skill.isReady && skill.retrigger) {
+          clearInterval(skill.timer);
+          skill.timer = null;
+        }
         skill.isReady = false;
         skill.remaining = skill.cooldown;
+        skill.hasEarlyNotified = false;
         updateSkillDisplay(skillId);
-
         skill.timer = setInterval(() => {
           skill.remaining--;
           updateSkillDisplay(skillId);
+          // 提早通知
+          if (
+            skill.earlyNotify > 0 &&
+            !skill.hasEarlyNotified &&
+            skill.remaining <= skill.earlyNotify &&
+            skill.remaining > 0
+          ) {
+            skill.hasEarlyNotified = true;
+            window.electronAPI.showNotification({
+              name: skill.name + " (即將就緒)",
+              icon: skill.icon,
+            });
+          }
           if (skill.remaining <= 0) {
             clearInterval(skill.timer);
             skill.isReady = true;
@@ -706,20 +1025,17 @@
         }, 1000);
       }
 
-      // ── 精準砲擊（持續時間型）────────────────────────────
+      // ── 精準砲擊 ─────────────────────────────────────────
       function startBullseye() {
         const skill = skills.bullseye;
         if (skill.timer) clearInterval(skill.timer);
-
         skill.isActive = true;
         skill.remaining = skill.duration;
         skill.hasNotified = false;
         updateSkillDisplay("bullseye");
-
         skill.timer = setInterval(() => {
           skill.remaining--;
           updateSkillDisplay("bullseye");
-
           if (!skill.hasNotified && skill.remaining <= skill.earlyNotify) {
             skill.hasNotified = true;
             window.electronAPI.showNotification({
@@ -739,26 +1055,17 @@
         }, 1000);
       }
 
-      // ── ★ 黑水（按下時開始70秒倒數，冷卻中再按不重置）──
+      // ── 黑水（冷卻中再按不重置）──────────────────────────
       function startBlackwater() {
         const skill = skills.blackwater;
-
-        // 冷卻中不允許重新計時
-        if (!skill.isReady) {
-          console.log("⏳ 黑水冷卻中，忽略此次觸發");
-          return;
-        }
-
+        if (!skill.isReady) return;
         skill.isReady = false;
         skill.remaining = skill.cooldown;
         skill.hasEarlyNotified = false;
         updateSkillDisplay("blackwater");
-
         skill.timer = setInterval(() => {
           skill.remaining--;
           updateSkillDisplay("blackwater");
-
-          // 提前通知（紅色）
           if (!skill.hasEarlyNotified && skill.remaining <= skill.earlyNotify) {
             skill.hasEarlyNotified = true;
             window.electronAPI.showNotification({
@@ -767,8 +1074,6 @@
               isRed: true,
             });
           }
-
-          // 冷卻完成（紅色）
           if (skill.remaining <= 0) {
             clearInterval(skill.timer);
             skill.isReady = true;
@@ -785,130 +1090,362 @@
       // ── 更新顯示 ──────────────────────────────────────────
       function updateSkillDisplay(skillId) {
         const skill = skills[skillId];
-        const statusElement = document.getElementById(skillId + "Status");
+        const el = document.getElementById(skillId + "Status");
+        let ready = false;
 
         if (skillId === "bullseye") {
-          if (skill.isActive) {
-            statusElement.textContent = formatTime(skill.remaining);
-            statusElement.classList.add("cooling");
-          } else {
-            statusElement.textContent = "就緒";
-            statusElement.classList.remove("cooling");
-          }
+          ready = !skill.isActive;
+          el.textContent = ready ? "就緒" : formatTime(skill.remaining);
         } else if (skillId === "blackwater") {
-          if (!skill.isReady) {
-            statusElement.textContent = formatTime(skill.remaining);
-            statusElement.classList.add("cooling");
-          } else {
-            statusElement.textContent = "就緒";
-            statusElement.classList.remove("cooling");
-          }
+          ready = skill.isReady;
+          el.textContent = ready ? "就緒" : formatTime(skill.remaining);
         } else {
-          if (skill.isReady) {
-            statusElement.textContent = "就緒";
-            statusElement.classList.remove("cooling");
-          } else {
-            statusElement.textContent = formatTime(skill.remaining);
-            statusElement.classList.add("cooling");
+          ready = skill.isReady;
+          el.textContent = ready ? "就緒" : formatTime(skill.remaining);
+        }
+        el.classList.toggle("cooling", !ready);
+      }
+
+      // ── 黑水備用（跟主黑水一樣，有防呆）────────────────
+      function startBlackwater2() {
+        const skill = skills.blackwater2;
+        if (!skill.isReady) return;
+        skill.isReady = false;
+        skill.remaining = skill.cooldown;
+        skill.hasEarlyNotified = false;
+        updateSkillDisplay("blackwater2");
+        skill.timer = setInterval(() => {
+          skill.remaining--;
+          updateSkillDisplay("blackwater2");
+          if (!skill.hasEarlyNotified && skill.remaining <= skill.earlyNotify) {
+            skill.hasEarlyNotified = true;
+            playSkillSound("blackwater2");
+            window.electronAPI.showNotification({
+              name: "黑水備用 (即將結束!)",
+              icon: skill.icon,
+              isRed: true,
+            });
           }
+          if (skill.remaining <= 0) {
+            clearInterval(skill.timer);
+            skill.isReady = true;
+            updateSkillDisplay("blackwater2");
+            window.electronAPI.showNotification({
+              name: "黑水備用冷卻完成!",
+              icon: skill.icon,
+              isRed: true,
+            });
+          }
+        }, 1000);
+      }
+
+      // ── 重置技能（強制清除冷卻）────────────────────────
+      function resetSkill(skillId) {
+        const skill = skills[skillId];
+        if (!skill) return;
+        if (skill.timer) {
+          clearInterval(skill.timer);
+          skill.timer = null;
+        }
+
+        if (skillId === "bullseye") {
+          skill.isActive = false;
+          skill.remaining = 0;
+          skill.hasNotified = false;
+        } else {
+          skill.isReady = true;
+          skill.remaining = 0;
+          skill.hasEarlyNotified = false;
+        }
+        updateSkillDisplay(skillId);
+        // 同步通知 main.js（計時器視窗的黑水也要重置）
+        if (skillId === "blackwater" || skillId === "blackwater2") {
+          window.electronAPI.resetSkill(skillId);
         }
       }
 
-      // ── 技能觸發（來自主程序全域鍵盤）────────────────────
-      window.electronAPI.onSkillTriggered((skillId) => {
-        if (skillId === "bullseye") {
-          startBullseye();
-        } else if (skillId === "blackwater") {
-          startBlackwater();
-        } else {
-          startCooldown(skillId);
+      // ── 計時器重置通知（時鐘視窗的重置按鈕觸發）──────
+      window.electronAPI.onSkillReset((skillId) => {
+        // 直接重置本地狀態，不再發 IPC（避免循環）
+        const skill = skills[skillId];
+        if (!skill) return;
+        if (skill.timer) {
+          clearInterval(skill.timer);
+          skill.timer = null;
         }
+        skill.isReady = true;
+        skill.remaining = 0;
+        skill.hasEarlyNotified = false;
+        updateSkillDisplay(skillId);
+      });
+
+      // ── 技能觸發（隱藏技能完全略過）────────────────────
+      window.electronAPI.onSkillTriggered((skillId) => {
+        // 隱藏技能停用
+        const card = document.getElementById("card-" + skillId);
+        if (card && card.classList.contains("hidden")) return;
+
+        if (skillId === "bullseye") startBullseye();
+        else if (skillId === "blackwater") startBlackwater();
+        else if (skillId === "blackwater2") startBlackwater2();
+        else startCooldown(skillId);
       });
 
       // ── 載入設定 ──────────────────────────────────────────
       window.electronAPI.onSettingsLoaded((settings) => {
         if (settings.skills) {
-          if (settings.skills.seagull)
-            skills.seagull.cooldown = settings.skills.seagull.cooldown;
-          if (settings.skills.octopus)
-            skills.octopus.cooldown = settings.skills.octopus.cooldown;
-          if (settings.skills.bullseye) {
-            skills.bullseye.duration = settings.skills.bullseye.duration;
-            skills.bullseye.earlyNotify = settings.skills.bullseye.earlyNotify;
-            document.getElementById("bullseyeDuration").value =
-              settings.skills.bullseye.duration;
-            document.getElementById("bullseyeEarly").value =
-              settings.skills.bullseye.earlyNotify;
-          }
-          if (settings.skills.infinity)
-            skills.infinity.cooldown = settings.skills.infinity.cooldown;
-          if (settings.skills.holyShield) {
-            skills.holyShield.cooldown = settings.skills.holyShield.cooldown;
-            document.getElementById("holyShieldCooldown").value =
-              settings.skills.holyShield.cooldown;
-          }
-          if (settings.skills.blackwater) {
-            skills.blackwater.earlyNotify =
-              settings.skills.blackwater.earlyNotify;
-            document.getElementById("blackwaterEarly").value =
-              settings.skills.blackwater.earlyNotify;
-          }
+          const s = settings.skills;
+
+          // 統一載入所有技能設定並填入欄位
+          Object.keys(skills).forEach((id) => {
+            if (!s[id]) return;
+            const sk = s[id];
+            // cooldown
+            if (sk.cooldown !== undefined) {
+              skills[id].cooldown = sk.cooldown;
+              const el = document.getElementById(id + "Cooldown");
+              if (el) el.value = sk.cooldown;
+            }
+            // duration（精準砲擊）
+            if (sk.duration !== undefined) {
+              skills[id].duration = sk.duration;
+              const el = document.getElementById(id + "Duration");
+              if (el) el.value = sk.duration;
+            }
+            // earlyNotify
+            if (sk.earlyNotify !== undefined) {
+              skills[id].earlyNotify = sk.earlyNotify;
+              const el = document.getElementById(id + "Early");
+              if (el) el.value = sk.earlyNotify;
+            }
+            // 隱藏狀態
+            const card = document.getElementById("card-" + id);
+            if (card) {
+              if (sk.muted) card.classList.add("hidden");
+              else card.classList.remove("hidden");
+            }
+          });
         }
 
         if (settings.hotkeys) {
           Object.keys(settings.hotkeys).forEach((skillId) => {
             const el = document.getElementById(skillId + "Hotkey");
             if (!el) return;
-            let displayName = settings.hotkeys[skillId];
-            displayName = hotkeyToDisplay(displayName);
-            el.textContent = displayName;
+            const hk = settings.hotkeys[skillId];
+            if (!hk) {
+              el.classList.add("no-key");
+              el.textContent = "無";
+            } else {
+              el.classList.remove("no-key");
+              el.textContent = hotkeyToDisplay(hk);
+            }
           });
         }
       });
 
-      function hotkeyToDisplay(hotkey) {
-        if (hotkey.startsWith("Key")) return hotkey.replace("Key", "");
-        if (hotkey.startsWith("Digit")) return hotkey.replace("Digit", "");
-        if (hotkey === "NumpadEnter") return "Num↵";
-        if (hotkey === "NumpadAdd") return "Num+";
-        if (hotkey === "NumpadSubtract") return "Num-";
-        if (hotkey === "NumpadMultiply") return "Num*";
-        if (hotkey === "NumpadDivide") return "Num/";
-        if (hotkey === "NumpadDecimal") return "Num.";
-        if (hotkey.startsWith("Numpad")) return hotkey.replace("Numpad", "Num");
-        if (hotkey === "ArrowUp") return "↑";
-        if (hotkey === "ArrowDown") return "↓";
-        if (hotkey === "ArrowLeft") return "←";
-        if (hotkey === "ArrowRight") return "→";
-        if (hotkey === "NumDelete") return "Num.Del";
-        if (hotkey === "NumInsert") return "Num0Ins";
-        if (hotkey === "NumHome") return "Num7Home";
-        if (hotkey === "NumEnd") return "Num1End";
-        if (hotkey === "NumPageUp") return "Num9PgUp";
-        if (hotkey === "NumPageDown") return "Num3PgDn";
-        if (hotkey === "Delete") return "Del";
-        if (hotkey === "Insert") return "Ins";
-        if (hotkey === "PageUp") return "PgUp";
-        if (hotkey === "PageDown") return "PgDn";
-        if (hotkey === "Space") return "空白";
-        if (hotkey === "Enter") return "↵";
-        if (hotkey === "Backspace") return "←";
-        if (hotkey === "Escape") return "Esc";
-        return hotkey;
+      function hotkeyToDisplay(h) {
+        if (!h) return "無";
+        const map = {
+          ArrowUp: "↑",
+          ArrowDown: "↓",
+          ArrowLeft: "←",
+          ArrowRight: "→",
+          Space: "空白",
+          Enter: "↵",
+          Backspace: "BS",
+          Tab: "Tab",
+          Delete: "Del",
+          Insert: "Ins",
+          Home: "Home",
+          End: "End",
+          PageUp: "PgUp",
+          PageDown: "PgDn",
+          NumDelete: "Num.Del",
+          NumInsert: "Num0Ins",
+          NumHome: "Num7",
+          NumEnd: "Num1",
+          NumPageUp: "Num9",
+          NumPageDown: "Num3",
+          NumpadEnter: "Num↵",
+          NumpadAdd: "Num+",
+          NumpadSubtract: "Num-",
+          NumpadMultiply: "Num*",
+          NumpadDivide: "Num/",
+          NumpadDecimal: "Num.",
+          Minus: "-",
+          Equal: "=",
+          BracketLeft: "[",
+          BracketRight: "]",
+          Backslash: "\\",
+          Semicolon: ";",
+          Quote: "'",
+          Comma: ",",
+          Period: ".",
+          Slash: "/",
+          Backquote: "`",
+          Ctrl: "Ctrl",
+          CtrlRight: "Ctrl",
+          Alt: "Alt",
+          AltRight: "Alt",
+          Shift: "Shift",
+          ShiftRight: "Shift",
+        };
+        if (map[h]) return map[h];
+        if (h.startsWith("Key")) return h.replace("Key", "");
+        if (h.startsWith("Digit")) return h.replace("Digit", "");
+        if (h.startsWith("Numpad")) return h.replace("Numpad", "Num");
+        return h;
       }
 
       // ── 視窗控制 ──────────────────────────────────────────
+      // ── 設定頁即時同步顯示/隱藏 ─────────────────────────
+      window.electronAPI.onSkillVisibilityChanged(({ skillId, muted }) => {
+        const card = document.getElementById("card-" + skillId);
+        if (!card) return;
+        if (muted) card.classList.add("hidden");
+        else card.classList.remove("hidden");
+      });
+
       function openClockWindow() {
         window.electronAPI.openClockWindow();
       }
-
+      function openSettings() {
+        window.electronAPI.openSettings();
+      }
       function minimizeWindow() {
         window.electronAPI.minimizeWindow();
       }
-
       function closeWindow() {
         window.electronAPI.closeWindow();
       }
+
+      // ── 自定義技能 ────────────────────────────────────────
+
+      function buildCustomCard(cs) {
+        const id = cs.id;
+        const cooldown = cs.cooldown || 30;
+        const earlyNotify = cs.earlyNotify || 0;
+        const borderColor = cs.color || "#667eea";
+        const imgSrc = cs.image || "";
+        const retrigger = cs.retrigger || false;
+        const hotkeyDisp = cs.hotkey ? hotkeyToDisplay(cs.hotkey) : "無";
+        const hotkeyClass = cs.hotkey ? "" : " no-key";
+
+        const card = document.createElement("div");
+        card.className = "skill-card" + (cs.muted ? " hidden" : "");
+        card.id = "card-" + id;
+        card.style.borderLeft = `3px solid ${borderColor}`;
+
+        card.innerHTML = `
+          <div class="skill-header">
+            <div class="skill-icon">
+              ${
+                imgSrc
+                  ? `<img src="${imgSrc}" alt="${cs.name}" style="width:100%;height:100%;object-fit:contain;" />`
+                  : `<span style="font-size:24px;line-height:40px;display:block;text-align:center;">⚔️</span>`
+              }
+            </div>
+            <div class="skill-info">
+              <div class="skill-name">${cs.name || "自定義技能"}</div>
+              <div class="skill-status" id="${id}Status">就緒</div>
+            </div>
+          </div>
+          <div class="skill-details">
+            <div class="config-label">快捷鍵:</div>
+            <div class="hotkey-display${hotkeyClass}" id="${id}Hotkey" onclick="editHotkey('${id}')">${hotkeyDisp}</div>
+            <div class="config-group">
+              <span class="config-label">冷卻:</span>
+              <input type="number" class="config-input" id="${id}Cooldown" value="${cooldown}" min="1" max="9999"
+                onchange="updateSkillCfg('${id}')" />
+              <span class="config-label">秒</span>
+            </div>
+            <div class="config-group">
+              <span class="config-label">提早:</span>
+              <input type="number" class="config-input" id="${id}Early" value="${earlyNotify}" min="0" max="999"
+                onchange="updateSkillCfg('${id}')" />
+              <span class="config-label">秒</span>
+            </div>
+            <div class="config-group">
+              <span class="config-label">再觸發:</span>
+              <button class="hotkey-display${
+                retrigger ? "" : " no-key"
+              }" id="${id}Retrigger"
+                onclick="toggleRetrigger('${id}')" title="冷卻中再按是否重新計時">
+                ${retrigger ? "✔ 是" : "✘ 否"}
+              </button>
+            </div>
+            <button class="btn-reset" onclick="resetSkill('${id}')" title="重置冷卻">↺ 重置</button>
+          </div>
+        `;
+        return card;
+      }
+
+      function toggleRetrigger(skillId) {
+        const skill = skills[skillId];
+        if (!skill) return;
+        skill.retrigger = !skill.retrigger;
+        const btn = document.getElementById(skillId + "Retrigger");
+        if (btn) {
+          btn.textContent = skill.retrigger ? "✔ 是" : "✘ 否";
+          btn.classList.toggle("no-key", !skill.retrigger);
+        }
+        window.electronAPI.updateSkillConfig({
+          skillId,
+          retrigger: skill.retrigger,
+        });
+      }
+
+      function renderCustomSkills(list) {
+        const container = document.getElementById("customSkillsContainer");
+        container.innerHTML = "";
+        if (!list || list.length === 0) return;
+        list.forEach((cs) => {
+          const card = buildCustomCard(cs);
+          container.appendChild(card);
+          // 初始化 skills 物件
+          skills[cs.id] = {
+            isReady: true,
+            remaining: 0,
+            timer: null,
+            cooldown: cs.cooldown || 30,
+            earlyNotify: cs.earlyNotify || 0,
+            hasEarlyNotified: false,
+            muted: cs.muted || false,
+            retrigger: cs.retrigger || false,
+            name: cs.name || "自定義技能",
+            icon: cs.image || "",
+          };
+        });
+      }
+
+      function updateCustomCooldown(skillId, val) {
+        const v = parseInt(val) || 30;
+        if (skills[skillId]) skills[skillId].cooldown = v;
+        window.electronAPI.updateSkillConfig({ skillId, cooldown: v });
+      }
+
+      function updateCustomEarlyNotify(skillId, val) {
+        const v = parseInt(val) || 0;
+        if (skills[skillId]) skills[skillId].earlyNotify = v;
+        window.electronAPI.updateSkillConfig({ skillId, earlyNotify: v });
+      }
+
+      // 接收自定義技能更新
+      window.electronAPI.onCustomSkillsUpdated((list) => {
+        renderCustomSkills(list);
+        // 同步音效快取
+        if (!window._skillSounds) window._skillSounds = {};
+        list.forEach((cs) => {
+          if (cs.sound) window._skillSounds[cs.id] = cs.sound;
+          else delete window._skillSounds[cs.id];
+        });
+      });
+
+      // 啟動時載入
+      (async () => {
+        const list = await window.electronAPI.getCustomSkills();
+        renderCustomSkills(list);
+      })();
     </script>
   </body>
 </html>

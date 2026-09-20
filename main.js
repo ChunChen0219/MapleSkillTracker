@@ -11,17 +11,16 @@ const { uIOhook } = require("uiohook-napi");
 
 let mainWindow;
 let windowSelectorWindow;
-let clockWindow; // ★ 時鐘視窗
+let clockWindow;
+let settingsWindow;
 let monitoringInterval;
 
-// ── 通知堆疊管理 ──────────────────────────────────────────
+// ── 通知堆疊 ──────────────────────────────────────────────
 const NOTIF_WIDTH = 300;
 const NOTIF_HEIGHT = 100;
 const NOTIF_GAP = 8;
 const NOTIF_MARGIN = 20;
 const NOTIF_DURATION = 3500;
-
-// 目前存活的通知 [{ win, id }]
 const activeNotifs = [];
 let notifIdCounter = 0;
 
@@ -35,32 +34,48 @@ let settings = {
     bullseye: "KeyN",
     infinity: "KeyM",
     holyShield: "KeyH",
-    blackwater: "KeyJ", // ★ 黑水預設 J
+    blackwater: "KeyJ",
+    blackwater2: null,
   },
-  clockHotkey: null, // ★ 時鐘重置快捷鍵
+  clockHotkey: null,
   windowPosition: { x: 100, y: 100 },
   skills: {
-    seagull: { cooldown: 5 },
-    octopus: { cooldown: 10 },
-    bullseye: { duration: 31, earlyNotify: 5 },
-    infinity: { cooldown: 420 },
-    holyShield: { cooldown: 180 },
-    blackwater: { cooldown: 70, earlyNotify: 5 }, // ★ 黑水
+    seagull: { cooldown: 5, earlyNotify: 0, muted: false, sound: null },
+    octopus: { cooldown: 10, earlyNotify: 0, muted: false },
+    bullseye: { duration: 31, earlyNotify: 5, muted: false },
+    infinity: { cooldown: 420, earlyNotify: 0, muted: false },
+    holyShield: { cooldown: 180, earlyNotify: 0, muted: false },
+    blackwater: { cooldown: 70, earlyNotify: 5, muted: false },
+    blackwater2: { cooldown: 70, earlyNotify: 5, muted: false },
   },
+  clock: {
+    monsterCooldown: 45,
+    monsterHotkey: null,
+  },
+  notifScreen: "cursor", // "cursor" | "primary" | "secondary"
+  customSkills: [], // 使用者自定義技能
 };
 
-// ── 載入設定 ──────────────────────────────────────────────
+// ── 設定管理 ──────────────────────────────────────────────
 function loadSettings() {
   try {
     if (fs.existsSync(settingsPath)) {
-      const data = fs.readFileSync(settingsPath, "utf8");
-      const loaded = JSON.parse(data);
-      // 深度合併，避免覆蓋新增的預設值
-      settings = deepMerge(settings, loaded);
-      console.log("✅ 設定已載入");
+      settings = deepMerge(
+        settings,
+        JSON.parse(fs.readFileSync(settingsPath, "utf8"))
+      );
+      console.log("✅ 設定載入");
     }
-  } catch (error) {
-    console.error("❌ 載入設定失敗:", error);
+  } catch (e) {
+    console.error("❌ 設定載入失敗:", e);
+  }
+}
+
+function saveSettings() {
+  try {
+    fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+  } catch (e) {
+    console.error("❌ 設定儲存失敗:", e);
   }
 }
 
@@ -69,35 +84,27 @@ function deepMerge(target, source) {
   for (const key of Object.keys(source)) {
     if (
       source[key] !== null &&
+      source[key] !== undefined &&
       typeof source[key] === "object" &&
       !Array.isArray(source[key]) &&
+      target[key] !== null &&
       typeof target[key] === "object"
     ) {
       result[key] = deepMerge(target[key], source[key]);
-    } else {
+    } else if (source[key] !== undefined) {
       result[key] = source[key];
     }
+    // source[key] === undefined 時保留 target 的預設值
   }
   return result;
 }
 
-// ── 儲存設定 ──────────────────────────────────────────────
-function saveSettings() {
-  try {
-    fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
-    console.log("✅ 設定已儲存");
-  } catch (error) {
-    console.error("❌ 儲存設定失敗:", error);
-  }
-}
-
-// ── 建立主視窗 ────────────────────────────────────────────
+// ── 主視窗 ────────────────────────────────────────────────
 function createMainWindow() {
   const { x, y } = settings.windowPosition;
-
   mainWindow = new BrowserWindow({
     width: 320,
-    height: 800, // 容納六個技能卡片 + 底部署名
+    height: 800, // 多一張黑水備用卡片
     x,
     y,
     frame: false,
@@ -113,21 +120,69 @@ function createMainWindow() {
 
   mainWindow.loadFile("index.html");
   loadSettings();
+  monsterCooldown = settings.clock?.monsterCooldown || 45; // ★ 確保初始值正確
   setupKeyboardHooks();
 
   mainWindow.on("moved", () => {
-    const bounds = mainWindow.getBounds();
-    settings.windowPosition = { x: bounds.x, y: bounds.y };
+    const b = mainWindow.getBounds();
+    settings.windowPosition = { x: b.x, y: b.y };
     saveSettings();
   });
 
+  // ★ 每秒重新強制置頂（對抗全螢幕遊戲）
+  setInterval(() => {
+    if (mainWindow && !mainWindow.isDestroyed())
+      mainWindow.setAlwaysOnTop(true, "screen-saver");
+    if (clockWindow && !clockWindow.isDestroyed())
+      clockWindow.setAlwaysOnTop(true, "screen-saver");
+    // 通知視窗也重新置頂
+    activeNotifs.forEach(({ win }) => {
+      if (!win.isDestroyed()) win.setAlwaysOnTop(true, "screen-saver");
+    });
+  }, 1000);
+
   mainWindow.webContents.on("did-finish-load", () => {
-    console.log("✅ 主視窗載入完成");
     mainWindow.webContents.send("settings-loaded", settings);
   });
 }
 
-// ── ★ 建立時鐘視窗 ────────────────────────────────────────
+// ── 設定視窗 ──────────────────────────────────────────
+function createSettingsWindow() {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.focus();
+    return;
+  }
+
+  settingsWindow = new BrowserWindow({
+    width: 520,
+    height: 560,
+    frame: true,
+    resizable: false,
+    parent: mainWindow,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      nodeIntegration: false,
+      contextIsolation: true,
+    },
+  });
+
+  settingsWindow.setMenu(null);
+  settingsWindow.loadFile("settings.html");
+
+  settingsWindow.webContents.on("did-finish-load", () => {
+    settingsWindow.webContents.send("settings-loaded", settings);
+    settingsWindow.webContents.send(
+      "custom-skills-loaded",
+      settings.customSkills || []
+    );
+  });
+
+  settingsWindow.on("closed", () => {
+    settingsWindow = null;
+  });
+}
+
+// ── 時鐘視窗 ──────────────────────────────────────────────
 function createClockWindow() {
   if (clockWindow && !clockWindow.isDestroyed()) {
     clockWindow.focus();
@@ -135,10 +190,10 @@ function createClockWindow() {
   }
 
   clockWindow = new BrowserWindow({
-    width: 300,
-    height: 300,
-    minWidth: 120,
-    minHeight: 100,
+    width: 600,
+    height: 260,
+    minWidth: 200,
+    minHeight: 150,
     frame: false,
     transparent: true,
     alwaysOnTop: true,
@@ -154,10 +209,12 @@ function createClockWindow() {
   clockWindow.loadFile("clock.html");
 
   clockWindow.webContents.on("did-finish-load", () => {
-    console.log("✅ 時鐘視窗載入完成");
-    // 傳送時鐘相關設定
     clockWindow.webContents.send("clock-settings-loaded", {
       clockHotkey: settings.clockHotkey,
+      bwCooldown: settings.skills.blackwater?.cooldown || 70, // ★ 防呆
+      bwEarlyNotify: settings.skills.blackwater?.earlyNotify || 0,
+      monsterCooldown: settings.clock.monsterCooldown || 45,
+      monsterHotkey: settings.clock.monsterHotkey || null,
     });
   });
 
@@ -168,41 +225,133 @@ function createClockWindow() {
 
 // ── 鍵盤監聽 ──────────────────────────────────────────────
 function setupKeyboardHooks() {
-  console.log("🎹 設定鍵盤監聽...");
-
   uIOhook.on("keydown", (e) => {
-    const keyCode = e.keycode;
-
-    // 技能快捷鍵
-    Object.keys(settings.hotkeys).forEach((skillId) => {
-      if (matchesHotkey(keyCode, settings.hotkeys[skillId])) {
-        console.log(`⚔️ ${skillId} 技能觸發!`);
-        if (mainWindow && !mainWindow.isDestroyed()) {
+    // 技能快捷鍵（隱藏技能完全略過）
+    for (const skillId of Object.keys(settings.hotkeys)) {
+      const hk = settings.hotkeys[skillId];
+      if (!hk) continue;
+      if (settings.skills[skillId]?.muted) continue; // ★ 隱藏 = 停用
+      if (matchesHotkey(e.keycode, hk)) {
+        if (mainWindow && !mainWindow.isDestroyed())
           mainWindow.webContents.send("skill-triggered", skillId);
-        }
-      }
-    });
 
-    // ★ 時鐘重置快捷鍵
+        // 黑水觸發時同步時鐘視窗
+        if (skillId === "blackwater") syncBWToClockWindow();
+      }
+    }
+
+    // 時鐘10秒重置
     if (
       settings.clockHotkey &&
-      matchesHotkey(keyCode, settings.clockHotkey) &&
-      clockWindow &&
-      !clockWindow.isDestroyed()
+      matchesHotkey(e.keycode, settings.clockHotkey)
     ) {
-      console.log("🕐 時鐘重置!");
-      clockWindow.webContents.send("clock-reset");
+      if (clockWindow && !clockWindow.isDestroyed())
+        clockWindow.webContents.send("clock-reset");
+    }
+
+    // Monster 快捷鍵
+    if (
+      settings.clock.monsterHotkey &&
+      matchesHotkey(e.keycode, settings.clock.monsterHotkey)
+    ) {
+      triggerMonsterClock();
+    }
+
+    // 自定義技能快捷鍵
+    if (settings.customSkills) {
+      for (const cs of settings.customSkills) {
+        if (cs.hotkey && matchesHotkey(e.keycode, cs.hotkey)) {
+          if (cs.muted) continue;
+          if (mainWindow && !mainWindow.isDestroyed())
+            mainWindow.webContents.send("skill-triggered", cs.id);
+        }
+      }
     }
   });
 
   uIOhook.start();
-  console.log("✅ 鍵盤監聽已啟動");
+  console.log("✅ 鍵盤監聽啟動");
 }
 
-// ── 按鍵比對（完整對應表）────────────────────────────────
+// ── 黑水計時器（時鐘視窗獨立） ──────────────────────────
+let bwClockRemaining = 0;
+let bwClockIsReady = true;
+let bwClockTimer = null;
+
+// ── Monster 計時器 ────────────────────────────────────────
+let monsterCooldown = 45; // 會在 app ready 後從 settings 覆蓋
+let monsterRemaining = 0;
+let monsterIsReady = true;
+let monsterTimer = null;
+
+// 當主視窗黑水觸發時也同步到時鐘視窗
+function syncBWToClockWindow() {
+  if (!bwClockIsReady) return;
+  bwClockIsReady = false;
+  bwClockRemaining = settings.skills.blackwater.cooldown || 70; // ★ 防呆
+  broadcastBW();
+
+  if (bwClockTimer) clearInterval(bwClockTimer);
+  bwClockTimer = setInterval(() => {
+    bwClockRemaining--;
+    broadcastBW();
+    if (bwClockRemaining <= 0) {
+      clearInterval(bwClockTimer);
+      bwClockIsReady = true;
+      broadcastBW();
+    }
+  }, 1000);
+}
+
+function broadcastBW() {
+  if (clockWindow && !clockWindow.isDestroyed()) {
+    clockWindow.webContents.send("clock-bw-update", {
+      remaining: bwClockRemaining,
+      isReady: bwClockIsReady,
+      cooldown: settings.skills.blackwater?.cooldown || 70, // ★ 同步分母
+    });
+  }
+}
+
+function broadcastMonster() {
+  if (clockWindow && !clockWindow.isDestroyed()) {
+    clockWindow.webContents.send("clock-monster-update", {
+      remaining: monsterRemaining,
+      isReady: monsterIsReady,
+      cooldown: monsterCooldown,
+    });
+  }
+}
+
+function triggerMonsterClock() {
+  if (!monsterIsReady) return;
+  monsterIsReady = false;
+  monsterRemaining = monsterCooldown;
+  broadcastMonster();
+  monsterTimer = setInterval(() => {
+    monsterRemaining--;
+    broadcastMonster();
+    if (monsterRemaining <= 0) {
+      clearInterval(monsterTimer);
+      monsterIsReady = true;
+      broadcastMonster();
+    }
+  }, 1000);
+}
+
+function resetMonsterClock() {
+  if (monsterTimer) {
+    clearInterval(monsterTimer);
+    monsterTimer = null;
+  }
+  monsterIsReady = true;
+  monsterRemaining = 0;
+  broadcastMonster();
+}
+
+// ── 按鍵對應表 ────────────────────────────────────────────
 function matchesHotkey(keyCode, hotkeyString) {
   if (!hotkeyString) return false;
-
   const keyMap = {
     KeyA: 30,
     KeyB: 48,
@@ -230,7 +379,6 @@ function matchesHotkey(keyCode, hotkeyString) {
     KeyX: 45,
     KeyY: 21,
     KeyZ: 44,
-
     Digit0: 11,
     Digit1: 2,
     Digit2: 3,
@@ -241,7 +389,6 @@ function matchesHotkey(keyCode, hotkeyString) {
     Digit7: 8,
     Digit8: 9,
     Digit9: 10,
-
     F1: 59,
     F2: 60,
     F3: 61,
@@ -254,33 +401,28 @@ function matchesHotkey(keyCode, hotkeyString) {
     F10: 68,
     F11: 87,
     F12: 88,
-
+    Ctrl: 29,
+    CtrlRight: 3613,
     Alt: 56,
-    AltLeft: 56,
     AltRight: 3640,
     Shift: 42,
-    ShiftLeft: 42,
     ShiftRight: 54,
-
     ArrowUp: 57416,
     ArrowDown: 57424,
     ArrowLeft: 57419,
     ArrowRight: 57421,
-
     Delete: 3667,
     Insert: 3666,
     Home: 3655,
     End: 3663,
     PageUp: 3657,
     PageDown: 3665,
-
     NumDelete: 61000,
     NumInsert: 61002,
     NumHome: 61003,
     NumEnd: 61007,
     NumPageUp: 61001,
     NumPageDown: 61009,
-
     Numpad0: 82,
     Numpad1: 79,
     Numpad2: 80,
@@ -297,13 +439,10 @@ function matchesHotkey(keyCode, hotkeyString) {
     NumpadDivide: 57397,
     NumpadEnter: 57372,
     NumpadDecimal: 83,
-
     Space: 57,
     Enter: 28,
     Tab: 15,
     Backspace: 14,
-    Escape: 1,
-    CapsLock: 58,
     Minus: 12,
     Equal: 13,
     BracketLeft: 26,
@@ -316,26 +455,27 @@ function matchesHotkey(keyCode, hotkeyString) {
     Slash: 53,
     Backquote: 41,
   };
-
-  if (
-    hotkeyString === "Ctrl" ||
-    hotkeyString === "CtrlLeft" ||
-    hotkeyString === "CtrlRight"
-  ) {
-    return keyCode === 29 || keyCode === 3613;
-  }
-
   return keyMap[hotkeyString] === keyCode;
 }
 
-// ── 通知視窗 ──────────────────────────────────────────────
-// ── 通知堆疊視窗 ──────────────────────────────────────────
+// ── 通知堆疊 ──────────────────────────────────────────────
 function createNotificationWindow(skillData) {
-  const cursorPoint = screen.getCursorScreenPoint();
-  const currentDisplay = screen.getDisplayNearestPoint(cursorPoint);
-  const { width, height, x: dx, y: dy } = currentDisplay.workArea;
+  let targetDisplay;
+  const allDisplays = screen.getAllDisplays();
+  const notifScreen = settings.notifScreen || "cursor";
 
-  // 計算此通知的 Y 位置（從右下角往上疊）
+  if (notifScreen === "primary") {
+    targetDisplay = screen.getPrimaryDisplay();
+  } else if (notifScreen === "secondary") {
+    const primary = screen.getPrimaryDisplay();
+    targetDisplay = allDisplays.find((d) => d.id !== primary.id) || primary;
+  } else {
+    // cursor（預設）
+    const cursorPoint = screen.getCursorScreenPoint();
+    targetDisplay = screen.getDisplayNearestPoint(cursorPoint);
+  }
+  const { width, height, x: dx, y: dy } = targetDisplay.workArea;
+
   const posX = dx + width - NOTIF_WIDTH - NOTIF_MARGIN;
   const posY =
     dy +
@@ -367,14 +507,13 @@ function createNotificationWindow(skillData) {
     },
   });
 
+  win.setAlwaysOnTop(true, "screen-saver"); // ★ 強制最高層級
   win.loadFile(notifFile);
   win.webContents.on("did-finish-load", () => {
     win.webContents.send("show-notification", skillData);
   });
 
   activeNotifs.push({ win, id });
-
-  // 到期自動關閉
   setTimeout(() => removeNotif(id), NOTIF_DURATION);
 
   win.on("closed", () => {
@@ -384,7 +523,6 @@ function createNotificationWindow(skillData) {
   });
 }
 
-// 移除指定通知並重排
 function removeNotif(id) {
   const idx = activeNotifs.findIndex((n) => n.id === id);
   if (idx === -1) return;
@@ -394,22 +532,31 @@ function removeNotif(id) {
   repositionNotifs();
 }
 
-// 重新排列所有存活通知的位置
 function repositionNotifs() {
-  const cursorPoint = screen.getCursorScreenPoint();
-  const currentDisplay = screen.getDisplayNearestPoint(cursorPoint);
-  const { width, height, x: dx, y: dy } = currentDisplay.workArea;
+  let repoDisplay;
+  const repoScreen = settings.notifScreen || "cursor";
+  if (repoScreen === "primary") {
+    repoDisplay = screen.getPrimaryDisplay();
+  } else if (repoScreen === "secondary") {
+    const pri = screen.getPrimaryDisplay();
+    repoDisplay = screen.getAllDisplays().find((d) => d.id !== pri.id) || pri;
+  } else {
+    repoDisplay = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  }
+  const { width, height, x: dx, y: dy } = repoDisplay.workArea;
   const posX = dx + width - NOTIF_WIDTH - NOTIF_MARGIN;
   activeNotifs.forEach(({ win }, i) => {
-    if (!win.isDestroyed()) {
-      const posY =
-        dy +
-        height -
-        NOTIF_HEIGHT -
-        NOTIF_MARGIN -
-        i * (NOTIF_HEIGHT + NOTIF_GAP);
-      win.setPosition(posX, Math.round(posY));
-    }
+    if (!win.isDestroyed())
+      win.setPosition(
+        posX,
+        Math.round(
+          dy +
+            height -
+            NOTIF_HEIGHT -
+            NOTIF_MARGIN -
+            i * (NOTIF_HEIGHT + NOTIF_GAP)
+        )
+      );
   });
 }
 
@@ -435,88 +582,156 @@ async function createWindowSelector() {
   });
 
   windowSelectorWindow.loadFile("window-selector.html");
-
   windowSelectorWindow.webContents.on("did-finish-load", async () => {
     try {
       const sources = await desktopCapturer.getSources({
         types: ["window"],
         thumbnailSize: { width: 1, height: 1 },
       });
-
       const windows = sources
         .filter(
           (s) =>
             s.name &&
-            s.name.trim() !== "" &&
             !s.name.includes("Task Manager") &&
             !s.name.includes("Program Manager")
         )
         .map((s) => ({ id: s.id, title: s.name }));
-
       windowSelectorWindow.webContents.send("windows-list", windows);
-    } catch (error) {
-      windowSelectorWindow.webContents.send(
-        "windows-list-error",
-        error.message
-      );
+    } catch (e) {
+      windowSelectorWindow.webContents.send("windows-list-error", e.message);
     }
   });
 }
 
-// ── IPC 事件 ──────────────────────────────────────────────
+// ── IPC ───────────────────────────────────────────────────
 ipcMain.on("open-window-selector", () => createWindowSelector());
 
-ipcMain.on("show-notification", (event, data) => {
-  console.log("🔔 顯示通知:", data.name);
+ipcMain.on("show-notification", (e, data) => {
   createNotificationWindow(data);
 });
 
-ipcMain.on("update-hotkey", (event, data) => {
-  console.log("🔄 更新快捷鍵:", data);
-  settings.hotkeys[data.skill] = data.hotkey;
+ipcMain.on("update-hotkey", (e, data) => {
+  settings.hotkeys[data.skill] = data.hotkey; // null = 無
   saveSettings();
-  if (mainWindow && !mainWindow.isDestroyed()) {
+  if (mainWindow && !mainWindow.isDestroyed())
     mainWindow.webContents.send("hotkey-updated", data);
+});
+
+ipcMain.on("update-skill-config", (e, data) => {
+  if (!settings.skills[data.skillId]) {
+    settings.skills[data.skillId] = {};
+  }
+  const s = settings.skills[data.skillId];
+  if (data.duration !== undefined) s.duration = data.duration;
+  if (data.earlyNotify !== undefined) s.earlyNotify = data.earlyNotify;
+  if (data.cooldown !== undefined) s.cooldown = data.cooldown;
+  if (data.muted !== undefined) s.muted = data.muted;
+  saveSettings();
+
+  // ★ 即時推送給主視窗更新卡片顯示
+  if (data.muted !== undefined && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("skill-visibility-changed", {
+      skillId: data.skillId,
+      muted: data.muted,
+    });
   }
 });
 
-ipcMain.on("update-skill-config", (event, data) => {
-  console.log("🔄 更新技能設定:", data);
-  if (data.skillId === "bullseye") {
-    settings.skills.bullseye.duration = data.duration;
-    settings.skills.bullseye.earlyNotify = data.earlyNotify;
-  } else if (data.skillId === "holyShield") {
-    settings.skills.holyShield.cooldown = data.cooldown;
-  } else if (data.skillId === "blackwater") {
-    // ★ 黑水提前通知秒數
-    settings.skills.blackwater.earlyNotify = data.earlyNotify;
+// 時鐘視窗
+ipcMain.on("open-settings", () => createSettingsWindow());
+
+// ── 自定義技能 IPC ────────────────────────────────────────
+ipcMain.on("add-custom-skill", (e, skill) => {
+  if (!settings.customSkills) settings.customSkills = [];
+  skill.id = "custom_" + Date.now();
+  settings.customSkills.push(skill);
+  saveSettings();
+  if (mainWindow && !mainWindow.isDestroyed())
+    mainWindow.webContents.send("custom-skills-updated", settings.customSkills);
+});
+
+ipcMain.on("update-custom-skill", (e, skill) => {
+  const idx = settings.customSkills.findIndex((s) => s.id === skill.id);
+  if (idx !== -1) {
+    settings.customSkills[idx] = skill;
+    saveSettings();
+    if (mainWindow && !mainWindow.isDestroyed())
+      mainWindow.webContents.send(
+        "custom-skills-updated",
+        settings.customSkills
+      );
   }
+});
+
+ipcMain.on("delete-custom-skill", (e, skillId) => {
+  settings.customSkills = settings.customSkills.filter((s) => s.id !== skillId);
+  // 清除對應快捷鍵
+  if (settings.hotkeys[skillId]) {
+    delete settings.hotkeys[skillId];
+  }
+  saveSettings();
+  if (mainWindow && !mainWindow.isDestroyed())
+    mainWindow.webContents.send("custom-skills-updated", settings.customSkills);
+});
+
+ipcMain.handle("get-custom-skills", () => settings.customSkills || []);
+ipcMain.on("update-notif-screen", (e, value) => {
+  settings.notifScreen = value;
   saveSettings();
 });
 
-// ★ 時鐘視窗開關
-ipcMain.on("open-clock-window", () => {
-  console.log("🕐 開啟時鐘視窗");
-  createClockWindow();
-});
-
-ipcMain.on("close-clock-window", () => {
-  if (clockWindow && !clockWindow.isDestroyed()) {
-    clockWindow.close();
+// 重置技能（強制清除時鐘視窗黑水計時）
+ipcMain.on("reset-skill", (e, skillId) => {
+  if (skillId === "blackwater" || skillId === "blackwater2") {
+    if (bwClockTimer) {
+      clearInterval(bwClockTimer);
+      bwClockTimer = null;
+    }
+    bwClockIsReady = true;
+    bwClockRemaining = 0;
+    broadcastBW();
+    // ★ 同步通知主視窗重置黑水卡片
+    if (mainWindow && !mainWindow.isDestroyed())
+      mainWindow.webContents.send("skill-reset", skillId);
   }
 });
+ipcMain.on("open-clock-window", () => createClockWindow());
+ipcMain.on("close-clock-window", () => {
+  if (clockWindow && !clockWindow.isDestroyed()) clockWindow.close();
+});
 
-// ★ 時鐘快捷鍵更新
-ipcMain.on("update-clock-hotkey", (event, hotkey) => {
-  console.log("🔄 更新時鐘快捷鍵:", hotkey);
+ipcMain.on("update-clock-hotkey", (e, hotkey) => {
   settings.clockHotkey = hotkey;
   saveSettings();
 });
 
+ipcMain.on("trigger-monster", () => triggerMonsterClock());
+ipcMain.on("update-monster-hotkey", (e, hotkey) => {
+  settings.clock.monsterHotkey = hotkey;
+  saveSettings();
+});
+ipcMain.on("reset-monster", () => resetMonsterClock());
+ipcMain.on("update-monster-cooldown", (e, value) => {
+  monsterCooldown = parseInt(value) || 45;
+  settings.clock.monsterCooldown = monsterCooldown; // ★ 確保儲存
+  saveSettings();
+  if (clockWindow && !clockWindow.isDestroyed())
+    clockWindow.webContents.send("clock-monster-update", {
+      // ★ 用正確事件同步 cooldown
+      remaining: monsterRemaining,
+      isReady: monsterIsReady,
+      cooldown: monsterCooldown,
+    });
+});
+
+// update-clock-bw-cooldown: 已廢棄，黑水冷卻改由 update-skill-config 管理
+
+// 主視窗黑水觸發後同步時鐘視窗（由 skill-triggered 在渲染層觸發 show-notification 之前）
+// 這裡透過 update-skill-config 的 blackwater 觸發已在 setupKeyboardHooks 裡處理
+
 ipcMain.on("minimize-window", () => {
   if (mainWindow) mainWindow.minimize();
 });
-
 ipcMain.on("close-window", () => {
   uIOhook.stop();
   app.quit();
@@ -524,16 +739,13 @@ ipcMain.on("close-window", () => {
 
 // ── 啟動 ──────────────────────────────────────────────────
 app.whenReady().then(() => {
-  console.log("🚀 應用程式啟動");
+  console.log("🚀 啟動");
   createMainWindow();
 });
 
 app.on("window-all-closed", () => {
-  if (monitoringInterval) clearInterval(monitoringInterval);
   uIOhook.stop();
   if (process.platform !== "darwin") app.quit();
 });
 
-app.on("will-quit", () => {
-  uIOhook.stop();
-});
+app.on("will-quit", () => uIOhook.stop());

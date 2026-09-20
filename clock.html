@@ -25,12 +25,11 @@
         height: 100%;
         display: flex;
         flex-direction: column;
-        background: rgba(20, 20, 30, 0.92);
+        background: rgba(20, 20, 30, 0.93);
         border-radius: 10px;
         overflow: hidden;
       }
 
-      /* 標題列 - 可拖曳 */
       .titlebar {
         flex-shrink: 0;
         height: 28px;
@@ -41,12 +40,10 @@
         -webkit-app-region: drag;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
-
       .titlebar-label {
         color: #aaa;
         font-size: 12px;
       }
-
       .titlebar-close {
         width: 18px;
         height: 18px;
@@ -65,17 +62,28 @@
         background: #e05555;
       }
 
-      /* Canvas 填滿剩餘空間 */
-      .canvas-area {
+      .body {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+        -webkit-app-region: no-drag;
+      }
+
+      .col {
         flex: 1;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        -webkit-app-region: no-drag;
         padding: 6px;
-        gap: 6px;
-        min-height: 0;
+        gap: 5px;
+        min-width: 0;
+      }
+
+      .col-divider {
+        width: 1px;
+        background: rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
       }
 
       canvas {
@@ -87,23 +95,22 @@
         flex-shrink: 0;
         display: flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
         flex-wrap: wrap;
         justify-content: center;
       }
-
       .hotkey-label {
-        color: #888;
-        font-size: 11px;
+        color: #777;
+        font-size: 10px;
         white-space: nowrap;
       }
 
       .hotkey-btn {
         background: rgba(102, 126, 234, 0.3);
         color: #667eea;
-        padding: 3px 8px;
-        border-radius: 4px;
-        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 3px;
+        font-size: 10px;
         cursor: pointer;
         border: none;
         transition: all 0.2s;
@@ -117,13 +124,18 @@
         color: white;
         animation: blink 1s infinite;
       }
+      .hotkey-btn.no-key {
+        color: rgba(102, 126, 234, 0.4);
+        background: rgba(102, 126, 234, 0.1);
+        font-style: italic;
+      }
 
       .reset-btn {
         background: rgba(255, 169, 77, 0.35);
         color: #ffa94d;
-        padding: 3px 8px;
-        border-radius: 4px;
-        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 3px;
+        font-size: 10px;
         cursor: pointer;
         border: none;
         transition: all 0.2s;
@@ -131,6 +143,17 @@
       }
       .reset-btn:hover {
         background: rgba(255, 169, 77, 0.55);
+      }
+
+      .cfg-input {
+        width: 38px;
+        padding: 2px 4px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.05);
+        color: white;
+        border-radius: 3px;
+        font-size: 10px;
+        text-align: center;
       }
 
       @keyframes blink {
@@ -147,7 +170,7 @@
   <body>
     <div class="wrapper">
       <div class="titlebar">
-        <span class="titlebar-label">🕐 10秒計時器</span>
+        <span class="titlebar-label">🕐 計時器</span>
         <button
           class="titlebar-close"
           onclick="window.electronAPI.closeClockWindow()"
@@ -156,24 +179,175 @@
         </button>
       </div>
 
-      <div class="canvas-area" id="canvasArea">
-        <canvas id="clockCanvas"></canvas>
-        <div class="hotkey-row" id="hotkeyRow">
-          <span class="hotkey-label">重置鍵:</span>
-          <button class="hotkey-btn" id="hotkeyBtn" onclick="startEditHotkey()">
-            --
-          </button>
-          <button class="reset-btn" onclick="resetTimer()">↺ 重置</button>
+      <div class="body">
+        <!-- 左欄：10秒循環時鐘 -->
+        <div class="col" id="colClock">
+          <canvas id="clockCanvas"></canvas>
+          <div class="hotkey-row" id="clockHotkeyRow">
+            <span class="hotkey-label">重置:</span>
+            <button
+              class="hotkey-btn"
+              id="clockHotkeyBtn"
+              onclick="startEdit('clock')"
+            >
+              --
+            </button>
+            <button class="reset-btn" onclick="resetClock()">↺</button>
+          </div>
+        </div>
+
+        <div class="col-divider"></div>
+
+        <!-- 中欄：黑水圓餅倒數（同步主表設定，無獨立快捷鍵） -->
+        <div class="col" id="colBW">
+          <canvas id="bwCanvas"></canvas>
+          <div class="hotkey-row">
+            <span class="hotkey-label" id="bwCooldownLabel" style="color: #555"
+              >冷卻: 70秒</span
+            >
+            <button
+              class="reset-btn"
+              onclick="window.electronAPI.resetSkill('blackwater')"
+              title="重置黑水"
+            >
+              ↺
+            </button>
+          </div>
+        </div>
+
+        <div class="col-divider"></div>
+
+        <!-- 右欄：Monster 計時器 -->
+        <div class="col" id="colMonster">
+          <canvas id="monsterCanvas"></canvas>
+          <div class="hotkey-row" id="monsterRow">
+            <span class="hotkey-label">快捷鍵:</span>
+            <button
+              class="hotkey-btn"
+              id="monsterHotkeyBtn"
+              onclick="startEdit('monster')"
+            >
+              --
+            </button>
+            <button
+              class="reset-btn"
+              onclick="window.electronAPI.resetMonster()"
+              title="重置"
+            >
+              ↺
+            </button>
+            <span class="hotkey-label">秒:</span>
+            <input
+              type="number"
+              class="cfg-input"
+              id="monsterCooldownInput"
+              value="45"
+              min="1"
+              max="9999"
+              onchange="updateMonsterCooldown()"
+            />
+          </div>
         </div>
       </div>
     </div>
 
     <script>
+      // ═══════════════════════════════════════════════════════
+      // 通用繪製函式：圓餅動畫
+      // progress 0~1，imgEl 是要裁切顯示的圖片，
+      // fillDir: 'fill'=從空填滿(10秒時鐘), 'drain'=從滿消耗(黑水倒數)
+      // ═══════════════════════════════════════════════════════
+      function drawPie(cv, ctx2d, progress, imgEl, fillDir, label, labelColor) {
+        const S = cv.width;
+        const CX = S / 2,
+          CY = S / 2;
+        const R = S * 0.43,
+          IR = S * 0.34;
+
+        ctx2d.clearRect(0, 0, S, S);
+
+        const startAngle = -Math.PI / 2;
+        // fill 模式：順時針從0畫到progress（10秒時鐘）
+        // drain 模式：剩餘角度，從0畫到(1-progress)的「剩餘」扇形
+        const sweep = fillDir === "fill" ? progress : 1 - progress;
+        const endAngle = startAngle + 2 * Math.PI * sweep;
+
+        // 灰底圓
+        ctx2d.save();
+        ctx2d.beginPath();
+        ctx2d.arc(CX, CY, R, 0, 2 * Math.PI);
+        ctx2d.fillStyle = "rgba(55,55,75,0.9)";
+        ctx2d.fill();
+        ctx2d.restore();
+
+        // 有效扇形（顯示圖片）
+        if (sweep > 0.001) {
+          ctx2d.save();
+          ctx2d.beginPath();
+          ctx2d.moveTo(CX, CY);
+          ctx2d.arc(CX, CY, R, startAngle, endAngle);
+          ctx2d.closePath();
+          ctx2d.clip();
+          if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+            ctx2d.drawImage(imgEl, CX - IR, CY - IR, IR * 2, IR * 2);
+          } else {
+            const color =
+              fillDir === "fill"
+                ? "rgba(255,169,77,0.7)"
+                : "rgba(255,107,107,0.7)";
+            ctx2d.fillStyle = color;
+            ctx2d.fill();
+          }
+          ctx2d.restore();
+        }
+
+        // 外框
+        ctx2d.save();
+        ctx2d.beginPath();
+        ctx2d.arc(CX, CY, R, 0, 2 * Math.PI);
+        ctx2d.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx2d.lineWidth = Math.max(1, S * 0.015);
+        ctx2d.stroke();
+        ctx2d.restore();
+
+        // 前緣指針（sweep > 0 才畫）
+        if (sweep > 0.001 && sweep < 0.999) {
+          ctx2d.save();
+          ctx2d.beginPath();
+          ctx2d.moveTo(CX, CY);
+          ctx2d.lineTo(
+            CX + R * Math.cos(endAngle),
+            CY + R * Math.sin(endAngle)
+          );
+          ctx2d.strokeStyle = "rgba(255,255,255,0.7)";
+          ctx2d.lineWidth = Math.max(1, S * 0.015);
+          ctx2d.stroke();
+          ctx2d.restore();
+        }
+
+        // 中心文字
+        ctx2d.save();
+        ctx2d.font = `bold ${Math.max(
+          10,
+          Math.round(S * 0.19)
+        )}px 'Microsoft JhengHei',Arial`;
+        ctx2d.textAlign = "center";
+        ctx2d.textBaseline = "middle";
+        ctx2d.fillStyle = labelColor || "white";
+        ctx2d.shadowColor = "rgba(0,0,0,0.9)";
+        ctx2d.shadowBlur = Math.max(2, S * 0.04);
+        ctx2d.fillText(label, CX, CY);
+        ctx2d.restore();
+      }
+
+      // ═══════════════════════════════════════════════════════
+      // 10秒循環時鐘
+      // ═══════════════════════════════════════════════════════
       const CYCLE = 10;
-      const canvas = document.getElementById("clockCanvas");
-      const ctx = canvas.getContext("2d");
-      const area = document.getElementById("canvasArea");
-      const row = document.getElementById("hotkeyRow");
+      const cvClock = document.getElementById("clockCanvas");
+      const ctxClock = cvClock.getContext("2d");
+      const colClock = document.getElementById("colClock");
+      const clockRow = document.getElementById("clockHotkeyRow");
 
       let elapsed = 0;
       let lastTime = null;
@@ -181,184 +355,487 @@
       const clockImg = new Image();
       clockImg.src = "assets/images/clock.png";
 
-      // ── 計算並設定 Canvas 大小 ────────────────────────────
-      function resizeCanvas() {
-        const rowH = row.offsetHeight + 12;
-        const availW = area.clientWidth - 12;
-        const availH = area.clientHeight - rowH - 12;
+      function resizeClockCanvas() {
+        const rowH = clockRow.offsetHeight + 10;
+        const availW = colClock.clientWidth - 12;
+        const availH = colClock.clientHeight - rowH - 12;
         const s = Math.max(40, Math.min(availW, availH));
-        canvas.width = s;
-        canvas.height = s;
+        cvClock.width = s;
+        cvClock.height = s;
       }
 
-      // ── 繪製 ──────────────────────────────────────────────
-      function draw(t) {
-        const S = canvas.width;
-        const CX = S / 2,
-          CY = S / 2;
-        const R = S * 0.43;
-        const IR = S * 0.34;
-
-        ctx.clearRect(0, 0, S, S);
-
-        const progress = t / CYCLE;
-        const startAngle = -Math.PI / 2;
-        const endAngle = startAngle + 2 * Math.PI * progress;
-
-        // 灰色底圓
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(CX, CY, R, 0, 2 * Math.PI);
-        ctx.fillStyle = "rgba(55, 55, 75, 0.9)";
-        ctx.fill();
-        ctx.restore();
-
-        // 裁切扇形 → 顯示 clock.png
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(CX, CY);
-        ctx.arc(CX, CY, R, startAngle, endAngle);
-        ctx.closePath();
-        ctx.clip();
-        if (clockImg.complete && clockImg.naturalWidth > 0) {
-          ctx.drawImage(clockImg, CX - IR, CY - IR, IR * 2, IR * 2);
-        } else {
-          ctx.fillStyle = "rgba(255, 169, 77, 0.7)";
-          ctx.fill();
-        }
-        ctx.restore();
-
-        // 外框
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(CX, CY, R, 0, 2 * Math.PI);
-        ctx.strokeStyle = "rgba(255,255,255,0.18)";
-        ctx.lineWidth = Math.max(1, S * 0.01);
-        ctx.stroke();
-        ctx.restore();
-
-        // 掃描前緣線
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(CX, CY);
-        ctx.lineTo(CX + R * Math.cos(endAngle), CY + R * Math.sin(endAngle));
-        ctx.strokeStyle = "rgba(255,255,255,0.65)";
-        ctx.lineWidth = Math.max(1, S * 0.01);
-        ctx.stroke();
-        ctx.restore();
-
-        // 中心秒數（字體按比例）
-        const raw = CYCLE - Math.floor(t);
-        const display = raw === CYCLE ? 0 : raw;
-        ctx.save();
-        ctx.font = `bold ${Math.max(
-          10,
-          Math.round(S * 0.19)
-        )}px 'Microsoft JhengHei', Arial`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "white";
-        ctx.shadowColor = "rgba(0,0,0,0.85)";
-        ctx.shadowBlur = Math.max(2, S * 0.03);
-        ctx.fillText(display.toString(), CX, CY);
-        ctx.restore();
-      }
-
-      // ── 動畫主迴圈 ───────────────────────────────────────
-      function tick(ts) {
+      function tickClock(ts) {
         if (lastTime === null) lastTime = ts;
         elapsed = (elapsed + (ts - lastTime) / 1000) % CYCLE;
         lastTime = ts;
-        draw(elapsed);
-        requestAnimationFrame(tick);
+
+        const progress = elapsed / CYCLE;
+        const raw = CYCLE - Math.floor(elapsed);
+        const disp = raw === CYCLE ? 0 : raw;
+        drawPie(
+          cvClock,
+          ctxClock,
+          progress,
+          clockImg,
+          "fill",
+          disp.toString(),
+          "white"
+        );
+
+        requestAnimationFrame(tickClock);
       }
 
-      function resetTimer() {
+      function resetClock() {
         elapsed = 0;
         lastTime = null;
       }
 
-      // ── ResizeObserver：視窗縮放時自動重算 ──────────────
-      new ResizeObserver(() => resizeCanvas()).observe(area);
+      new ResizeObserver(() => resizeClockCanvas()).observe(colClock);
+      resizeClockCanvas();
+      requestAnimationFrame(tickClock);
 
-      // ── 快捷鍵設定 ───────────────────────────────────────
-      let isEditing = false;
-      let currentHotkeyDisplay = "--";
+      // ═══════════════════════════════════════════════════════
+      // 黑水圓餅倒數
+      // ═══════════════════════════════════════════════════════
+      const cvBW = document.getElementById("bwCanvas");
+      const ctxBW = cvBW.getContext("2d");
+      const colBW = document.getElementById("colBW");
 
-      function startEditHotkey() {
-        isEditing = true;
-        const btn = document.getElementById("hotkeyBtn");
-        btn.classList.add("editing");
-        btn.textContent = "按任意鍵...";
+      let bwCooldown = 70;
+      let bwRemaining = 0;
+      let bwIsReady = true;
+      let bwEarlyNotify = 5;
+      let bwAnimRemaining = 0;
+      let bwAnimLast = null;
+
+      const bwImg = new Image();
+      bwImg.src = "assets/images/blackwater.png";
+
+      // Monster
+      let monsterCooldown = 45;
+      let monsterRemaining = 0;
+      let monsterIsReady = true;
+      let monsterAnimRemaining = 0;
+      let monsterAnimLast = null;
+
+      const monsterImg = new Image();
+      monsterImg.src = "assets/images/monster.png";
+
+      const cvMonster = document.getElementById("monsterCanvas");
+      const ctxMonster = cvMonster.getContext("2d");
+      const colMonster = document.getElementById("colMonster");
+      const monsterRow = document.getElementById("monsterRow");
+
+      function resizeBWCanvas() {
+        const row = document.querySelector("#colBW .hotkey-row");
+        const rowH = row ? row.offsetHeight + 10 : 30;
+        const availW = colBW.clientWidth - 12;
+        const availH = colBW.clientHeight - rowH - 12;
+        const s = Math.max(40, Math.min(availW, availH));
+        cvBW.width = s;
+        cvBW.height = s;
+      }
+
+      function resizeMonsterCanvas() {
+        const rowH = monsterRow.offsetHeight + 10;
+        const availW = colMonster.clientWidth - 12;
+        const availH = colMonster.clientHeight - rowH - 12;
+        const s = Math.max(40, Math.min(availW, availH));
+        cvMonster.width = s;
+        cvMonster.height = s;
+      }
+
+      function tickBW(ts) {
+        if (!bwIsReady && bwAnimRemaining > 0) {
+          if (bwAnimLast === null) bwAnimLast = ts;
+          const dt = (ts - bwAnimLast) / 1000;
+          bwAnimLast = ts;
+          bwAnimRemaining = Math.max(0, bwAnimRemaining - dt);
+        } else {
+          bwAnimLast = null;
+        }
+
+        // 決定顯示
+        if (bwIsReady) {
+          // 就緒：畫空圓 + "就緒"（fill 模式下 progress=0 = 空圓）
+          drawPie(cvBW, ctxBW, 1, bwImg, "fill", "就緒", "#51cf66");
+        } else {
+          const progress = 1 - bwAnimRemaining / bwCooldown; // 已消耗比例（從空填滿）
+          const dispSec = Math.ceil(bwAnimRemaining);
+          const isWarn = bwRemaining <= bwEarlyNotify;
+          const color = isWarn ? "#ffa94d" : "#ff6b6b";
+          drawPie(
+            cvBW,
+            ctxBW,
+            progress,
+            bwImg,
+            "fill",
+            dispSec.toString(),
+            color
+          );
+        }
+
+        requestAnimationFrame(tickBW);
+      }
+
+      // 收到主視窗黑水狀態更新
+      window.electronAPI.onClockBWUpdate((data) => {
+        bwRemaining = parseInt(data.remaining) || 0; // ★ 防呆
+        bwIsReady = data.isReady;
+        if (data.cooldown) bwCooldown = parseInt(data.cooldown) || bwCooldown;
+
+        if (!bwIsReady) {
+          bwAnimRemaining = bwRemaining;
+          bwAnimLast = null;
+        } else {
+          bwAnimRemaining = 0;
+        }
+      });
+
+      function updateMonsterCooldown() {
+        const val = parseInt(
+          document.getElementById("monsterCooldownInput").value
+        );
+        if (isNaN(val) || val < 1) return;
+        monsterCooldown = val;
+        window.electronAPI.updateMonsterCooldown(monsterCooldown);
+      }
+
+      new ResizeObserver(() => resizeBWCanvas()).observe(colBW);
+      new ResizeObserver(() => resizeMonsterCanvas()).observe(colMonster);
+      resizeMonsterCanvas();
+
+      function tickMonster(ts) {
+        if (!monsterIsReady && monsterAnimRemaining > 0) {
+          if (monsterAnimLast === null) monsterAnimLast = ts;
+          const dt = (ts - monsterAnimLast) / 1000;
+          monsterAnimLast = ts;
+          monsterAnimRemaining = Math.max(0, monsterAnimRemaining - dt);
+        } else {
+          monsterAnimLast = null;
+        }
+
+        if (monsterIsReady) {
+          drawPie(
+            cvMonster,
+            ctxMonster,
+            1,
+            monsterImg,
+            "fill",
+            "就緒",
+            "#51cf66"
+          );
+        } else {
+          const progress = 1 - monsterAnimRemaining / monsterCooldown; // 已消耗比例（從空填滿）
+          const dispSec = Math.ceil(monsterAnimRemaining);
+          drawPie(
+            cvMonster,
+            ctxMonster,
+            progress,
+            monsterImg,
+            "fill",
+            dispSec.toString(),
+            "#ff6b6b"
+          );
+        }
+        requestAnimationFrame(tickMonster);
+      }
+      requestAnimationFrame(tickMonster);
+
+      // Monster 只支援快捷鍵觸發（無 click）
+
+      // Monster 狀態更新
+      window.electronAPI.onClockMonsterUpdate((data) => {
+        monsterRemaining = parseInt(data.remaining) || 0;
+        monsterIsReady = data.isReady;
+
+        if (data.cooldown) {
+          const cd = parseInt(data.cooldown);
+          if (!isNaN(cd) && cd > 0) {
+            monsterCooldown = cd;
+            document.getElementById("monsterCooldownInput").value = cd;
+          }
+        }
+
+        if (!monsterIsReady) {
+          // 快捷鍵觸發：直接同步動畫
+          monsterAnimRemaining = monsterRemaining;
+          monsterAnimLast = null;
+        } else {
+          monsterAnimRemaining = 0;
+          monsterAnimLast = null;
+        }
+      });
+      resizeBWCanvas();
+      requestAnimationFrame(tickBW);
+
+      // ═══════════════════════════════════════════════════════
+      // 快捷鍵設定
+      // ═══════════════════════════════════════════════════════
+      let editingTarget = null;
+      const hotkeyDisplays = {
+        clock: {
+          btn: document.getElementById("clockHotkeyBtn"),
+          current: "--",
+        },
+        monster: {
+          btn: document.getElementById("monsterHotkeyBtn"),
+          current: "--",
+        },
+      };
+
+      function startEdit(target) {
+        if (editingTarget) cancelEdit();
+        editingTarget = target;
+        const h = hotkeyDisplays[target];
+        h.btn.classList.add("editing");
+        h.btn.textContent = "按任意鍵...";
+      }
+
+      function cancelEdit() {
+        if (!editingTarget) return;
+        const h = hotkeyDisplays[editingTarget];
+        h.btn.classList.remove("editing");
+        h.btn.textContent = h.current;
+        editingTarget = null;
       }
 
       document.addEventListener("keydown", (e) => {
-        if (!isEditing) return;
+        if (!editingTarget) return;
         e.preventDefault();
+        const h = hotkeyDisplays[editingTarget];
 
         if (e.key === "Escape") {
-          isEditing = false;
-          const btn = document.getElementById("hotkeyBtn");
-          btn.classList.remove("editing");
-          btn.textContent = currentHotkeyDisplay;
+          h.btn.classList.remove("editing");
+          h.btn.classList.add("no-key");
+          h.btn.textContent = "無";
+          h.current = "無";
+          if (editingTarget === "clock")
+            window.electronAPI.updateClockHotkey(null);
+          else if (editingTarget === "monster")
+            window.electronAPI.updateMonsterHotkey(null);
+          editingTarget = null;
           return;
         }
 
-        let key = e.key,
+        let key = "",
+          display = "";
+        if (
+          e.key.startsWith("F") &&
+          e.key.length <= 3 &&
+          !isNaN(e.key.slice(1))
+        ) {
+          key = e.key;
           display = e.key;
-        if (e.key.length === 1 && /[a-zA-Z]/.test(e.key)) {
+        } else if (e.key.length === 1 && /[a-zA-Z]/.test(e.key)) {
           key = "Key" + e.key.toUpperCase();
           display = e.key.toUpperCase();
-        } else if (e.key.length === 1 && /[0-9]/.test(e.key)) {
+        } else if (
+          e.key.length === 1 &&
+          /[0-9]/.test(e.key) &&
+          e.location !== 3
+        ) {
           key = "Digit" + e.key;
           display = e.key;
+        } else if (e.key === "Control") {
+          key = e.location === 2 ? "CtrlRight" : "Ctrl";
+          display = "Ctrl";
+        } else if (e.key === "Alt") {
+          key = e.location === 2 ? "AltRight" : "Alt";
+          display = "Alt";
+        } else if (e.key === "Shift") {
+          key = e.location === 2 ? "ShiftRight" : "Shift";
+          display = "Shift";
+        } else if (e.key === "ArrowUp") {
+          key = "ArrowUp";
+          display = "↑";
+        } else if (e.key === "ArrowDown") {
+          key = "ArrowDown";
+          display = "↓";
+        } else if (e.key === "ArrowLeft") {
+          key = "ArrowLeft";
+          display = "←";
+        } else if (e.key === "ArrowRight") {
+          key = "ArrowRight";
+          display = "→";
         } else if (e.code?.startsWith("Numpad")) {
           key = e.code;
-          display = e.code.replace("Numpad", "Num");
+          const m = {
+            NumpadEnter: "Num↵",
+            NumpadAdd: "Num+",
+            NumpadSubtract: "Num-",
+            NumpadMultiply: "Num*",
+            NumpadDivide: "Num/",
+            NumpadDecimal: "Num.",
+          };
+          display = m[e.code] || e.code.replace("Numpad", "Num");
+        } else if (e.key === "Delete") {
+          key = e.location === 3 ? "NumDelete" : "Delete";
+          display = e.location === 3 ? "Num.Del" : "Del";
+        } else if (e.key === "Insert") {
+          key = e.location === 3 ? "NumInsert" : "Insert";
+          display = e.location === 3 ? "Num0" : "Ins";
+        } else if (e.key === "Home") {
+          key = e.location === 3 ? "NumHome" : "Home";
+          display = e.location === 3 ? "Num7" : "Home";
+        } else if (e.key === "End") {
+          key = e.location === 3 ? "NumEnd" : "End";
+          display = e.location === 3 ? "Num1" : "End";
+        } else if (e.key === "PageUp") {
+          key = e.location === 3 ? "NumPageUp" : "PageUp";
+          display = e.location === 3 ? "Num9" : "PgUp";
+        } else if (e.key === "PageDown") {
+          key = e.location === 3 ? "NumPageDown" : "PageDown";
+          display = e.location === 3 ? "Num3" : "PgDn";
+        } else if (e.code === "Space") {
+          key = "Space";
+          display = "空白";
+        } else if (e.code === "Enter") {
+          key = "Enter";
+          display = "↵";
+        } else if (e.code === "Tab") {
+          key = "Tab";
+          display = "Tab";
+        } else if (e.code === "Backspace") {
+          key = "Backspace";
+          display = "BS";
+        } else if (e.code === "Minus") {
+          key = "Minus";
+          display = "-";
+        } else if (e.code === "Equal") {
+          key = "Equal";
+          display = "=";
+        } else if (e.code === "BracketLeft") {
+          key = "BracketLeft";
+          display = "[";
+        } else if (e.code === "BracketRight") {
+          key = "BracketRight";
+          display = "]";
+        } else if (e.code === "Backslash") {
+          key = "Backslash";
+          display = "\\";
+        } else if (e.code === "Semicolon") {
+          key = "Semicolon";
+          display = ";";
+        } else if (e.code === "Quote") {
+          key = "Quote";
+          display = "'";
+        } else if (e.code === "Comma") {
+          key = "Comma";
+          display = ",";
+        } else if (e.code === "Period") {
+          key = "Period";
+          display = ".";
+        } else if (e.code === "Slash") {
+          key = "Slash";
+          display = "/";
+        } else if (e.code === "Backquote") {
+          key = "Backquote";
+          display = "`";
         }
 
-        isEditing = false;
-        currentHotkeyDisplay = display;
-        const btn = document.getElementById("hotkeyBtn");
-        btn.classList.remove("editing");
-        btn.textContent = display;
-        window.electronAPI.updateClockHotkey(key);
+        if (key) {
+          h.btn.classList.remove("editing", "no-key");
+          h.btn.textContent = display;
+          h.current = display;
+          if (editingTarget === "clock")
+            window.electronAPI.updateClockHotkey(key);
+          else if (editingTarget === "monster")
+            window.electronAPI.updateMonsterHotkey(key);
+          editingTarget = null;
+        }
       });
 
-      // ── IPC 事件 ─────────────────────────────────────────
-      window.electronAPI.onClockReset(() => resetTimer());
-
+      // ═══════════════════════════════════════════════════════
+      // 載入設定
+      // ═══════════════════════════════════════════════════════
       window.electronAPI.onClockSettingsLoaded((s) => {
-        if (s?.clockHotkey) {
-          currentHotkeyDisplay = hotkeyToDisplay(s.clockHotkey);
-          document.getElementById("hotkeyBtn").textContent =
-            currentHotkeyDisplay;
+        if (!s) return;
+        if (s.clockHotkey) {
+          const d = hotkeyToDisplay(s.clockHotkey);
+          hotkeyDisplays.clock.current = d;
+          document.getElementById("clockHotkeyBtn").textContent = d;
+        }
+        // 從主表設定同步黑水冷卻秒數
+        if (s.bwCooldown) {
+          bwCooldown = parseInt(s.bwCooldown) || 70; // ★ 防呆
+          const lbl = document.getElementById("bwCooldownLabel");
+          if (lbl) lbl.textContent = "冷卻: " + bwCooldown + "秒";
+        }
+        if (s.bwEarlyNotify !== undefined) bwEarlyNotify = s.bwEarlyNotify;
+        if (s.bwRemaining > 0 && !s.bwIsReady) {
+          bwRemaining = s.bwRemaining;
+          bwIsReady = false;
+          bwAnimRemaining = bwRemaining;
+        }
+        // Monster 設定
+        if (s.monsterCooldown) {
+          monsterCooldown = s.monsterCooldown;
+          document.getElementById("monsterCooldownInput").value =
+            monsterCooldown;
+        }
+        if (s.monsterHotkey) {
+          const d = hotkeyToDisplay(s.monsterHotkey);
+          hotkeyDisplays.monster.current = d;
+          document.getElementById("monsterHotkeyBtn").textContent = d;
         }
       });
+
+      window.electronAPI.onClockReset(() => resetClock());
 
       function hotkeyToDisplay(h) {
-        if (!h) return "--";
-        if (h.startsWith("Key")) return h.replace("Key", "");
-        if (h.startsWith("Digit")) return h.replace("Digit", "");
-        if (h.startsWith("Numpad")) return h.replace("Numpad", "Num");
-        const m = {
+        if (!h) return "無";
+        const map = {
           ArrowUp: "↑",
           ArrowDown: "↓",
           ArrowLeft: "←",
           ArrowRight: "→",
           Space: "空白",
           Enter: "↵",
-          Escape: "Esc",
+          Backspace: "BS",
+          Tab: "Tab",
           Delete: "Del",
+          Insert: "Ins",
+          Home: "Home",
+          End: "End",
           PageUp: "PgUp",
           PageDown: "PgDn",
+          NumDelete: "Num.Del",
+          NumInsert: "Num0",
+          NumHome: "Num7",
+          NumEnd: "Num1",
+          NumPageUp: "Num9",
+          NumPageDown: "Num3",
+          NumpadEnter: "Num↵",
+          NumpadAdd: "Num+",
+          NumpadSubtract: "Num-",
+          NumpadMultiply: "Num*",
+          NumpadDivide: "Num/",
+          NumpadDecimal: "Num.",
+          Minus: "-",
+          Equal: "=",
+          BracketLeft: "[",
+          BracketRight: "]",
+          Backslash: "\\",
+          Semicolon: ";",
+          Quote: "'",
+          Comma: ",",
+          Period: ".",
+          Slash: "/",
+          Backquote: "`",
+          Ctrl: "Ctrl",
+          CtrlRight: "Ctrl",
+          Alt: "Alt",
+          AltRight: "Alt",
+          Shift: "Shift",
+          ShiftRight: "Shift",
         };
-        return m[h] || h;
+        if (map[h]) return map[h];
+        if (h.startsWith("Key")) return h.replace("Key", "");
+        if (h.startsWith("Digit")) return h.replace("Digit", "");
+        if (h.startsWith("Numpad")) return h.replace("Numpad", "Num");
+        return h;
       }
-
-      // ── 啟動 ─────────────────────────────────────────────
-      resizeCanvas();
-      requestAnimationFrame(tick);
     </script>
   </body>
 </html>
